@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "prospeo": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@prospeo/prospeo-mcp-server"],
+      "env": {
+        "PROSPEO_API_KEY": "${PROSPEO_API_KEY}"
+      }
+    }
+  }
+}
