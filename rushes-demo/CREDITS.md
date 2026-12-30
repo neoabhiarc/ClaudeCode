@@ -61,4 +61,4 @@ Every photo comes from Unsplash through picsum.photos and is used under the Unsp
 - [Wojtek Witkowski](https://unsplash.com/photos/h7rOzTmGxWE)
 - [Zugr](https://unsplash.com/photos/kmF_Aq8gkp0)
 
-Place names: GeoNames (CC BY 4.0). Coastlines: Natural Earth. Typeface: Barlow (SIL Open Font License).
+Place names: GeoNames (CC BY 4.0). Coastlines: Natural Earth. Typeface: Mona Sans (SIL Open Font License).

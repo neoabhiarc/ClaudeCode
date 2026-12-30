@@ -3,127 +3,218 @@
 <title>Rushes, live demo</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Rushes sorts forgotten travel footage into trips and gets one film at a time to the edit. A demo with sample footage.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101815'/><rect x='5' y='9' width='22' height='14' fill='%23f4a63a'/><g fill='%23f4a63a'><rect x='5' y='4' width='4' height='3'/><rect x='14' y='4' width='4' height='3'/><rect x='23' y='4' width='4' height='3'/><rect x='5' y='25' width='4' height='3'/><rect x='14' y='25' width='4' height='3'/><rect x='23' y='25' width='4' height='3'/></g></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0c0e'/><g fill='%23fff'><rect x='5' y='10' width='6' height='12' rx='1.500' opacity='.45'/><rect x='13' y='10' width='6' height='12' rx='1.500'/><rect x='21' y='10' width='6' height='12' rx='1.500' opacity='.45'/><rect x='17.800' y='6' width='2' height='20' rx='1'/></g></svg>">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="preload" href="/static/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:BC;font-weight:500;src:url(/static/barlow-condensed-latin-500-normal.woff2)}
-@font-face{font-family:BC;font-weight:600;src:url(/static/barlow-condensed-latin-600-normal.woff2)}
-@font-face{font-family:B;font-weight:400;src:url(/static/barlow-latin-400-normal.woff2)}
-@font-face{font-family:B;font-weight:500;src:url(/static/barlow-latin-500-normal.woff2)}
-@font-face{font-family:B;font-weight:600;src:url(/static/barlow-latin-600-normal.woff2)}
-:root{color-scheme:dark;--bg:#101815;--up:#18231f;--line:#2b3a34;--ink:#eef1ea;--dim:#a3b1aa;--edge:#f4a63a;--strip:#070b09;--pad:clamp(16px,4vw,56px)}
+@font-face{font-family:Mona;font-weight:200 900;font-stretch:75% 125%;font-display:swap;src:url(/static/mona-sans.woff2) format("woff2")}
+/* The room is dark and neutral. Colour comes from the footage: --tint is read from each trip's cover. */
+:root{color-scheme:dark;--bg:#0b0c0e;--up:#16181b;--up2:#23262a;--ink:#f5f6f7;--dim:#a4aab2;--tint:#9fc3d4;--glass:rgba(255,255,255,.13);--pad:clamp(18px,3.4vw,52px);--r:12px;--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 B,"Avenir Next","Segoe UI",sans-serif;min-height:100vh}
-h1,h2,h3{font-family:BC,"Avenir Next Condensed","Bahnschrift",sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
-p{margin:0}
-button,input,textarea,select{font:inherit;color:inherit}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Mona,"Avenir Next","Segoe UI",sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.025em}
+h1,.big{font-stretch:116%;letter-spacing:-.04em}
+p{margin:0;text-wrap:pretty}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
-:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+img,video{display:block}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
 [hidden]{display:none!important}
-.btn{background:var(--up);border:1px solid var(--line);border-radius:6px;padding:9px 16px;font-weight:500;white-space:nowrap}
-.btn:hover{border-color:var(--dim)}
-.btn.go{background:var(--edge);border-color:var(--edge);color:#1a1206;font-weight:600}
-.btn.go:hover{background:#ffb958}
-.btn:disabled{opacity:.45;cursor:default}
-.link{color:var(--edge);font-weight:500}
-.link:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:var(--glass);border-radius:10px;padding:0 18px;font-weight:550;white-space:nowrap;transition:background .2s}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.go{background:#fff;color:#0b0c0e;font-weight:600}
+.btn.go:hover{background:#dfe5ea}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.btn.on svg{fill:currentColor}
+.link{color:var(--dim);font-weight:550;min-height:44px;padding:0 6px}
+.link:hover{color:var(--ink)}
 .dim{color:var(--dim)}
-input,textarea{background:var(--up);border:1px solid var(--line);border-radius:6px;padding:9px 12px;width:100%}
-nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:26px;padding:12px var(--pad);background:var(--bg);border-bottom:1px solid var(--line)}
-nav .logo{font:600 27px/1 BC,sans-serif;margin-right:6px}
-nav .tab{white-space:nowrap;color:var(--dim);font-weight:500;padding:6px 0;border-bottom:2px solid transparent}
-nav .tab:hover,nav .tab.on{color:var(--ink)}nav .tab.on{border-color:var(--edge)}
-nav .btn{margin-left:auto}
-#job{padding:9px var(--pad);background:var(--up);border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:16px;align-items:center}
-#job progress{flex:0 1 220px;height:6px;accent-color:var(--edge)}
-main{padding-bottom:80px}
-.hero{position:relative;min-height:min(62vh,560px);display:flex;align-items:flex-end;padding:120px var(--pad) 40px;overflow:hidden;background:var(--strip)}
-.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,14,12,.9),rgba(9,14,12,.45) 55%,rgba(9,14,12,.1)),linear-gradient(0deg,var(--bg),transparent 35%)}
-.hero>div{position:relative;z-index:1;max-width:620px;width:100%}
-.hero h1{font-size:clamp(44px,7vw,88px);margin:6px 0 10px}
-.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-.hero.small{min-height:300px;padding-top:90px;padding-bottom:28px}
-.next{font-size:19px;max-width:46ch}
-.next b{font-weight:600}
-section{padding:30px 0 0}
-section>header{display:flex;align-items:baseline;gap:14px;padding:0 var(--pad) 12px;flex-wrap:wrap}
-section h2{font-size:27px}
-.row{display:flex;gap:14px;overflow-x:auto;padding:4px var(--pad) 14px;scroll-snap-type:x proximity;scroll-padding:var(--pad);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.card{flex:0 0 clamp(230px,23vw,320px);scroll-snap-align:start;background:var(--strip);border-radius:4px;overflow:hidden;display:block}
-.pic{position:relative;aspect-ratio:3/2;background:var(--up);overflow:hidden;display:block}
-.pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
-.card:hover .pic img{transform:scale(1.035)}
-.pic .name{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 9px;font:600 27px/1.05 BC,sans-serif;background:linear-gradient(transparent,rgba(5,9,7,.88))}
-.pic.none .name{background:none}
-.pic.none{background:repeating-linear-gradient(135deg,#16211d 0 12px,#1a2722 12px 24px)}
-.strip{display:flex;justify-content:space-between;gap:10px;padding:6px 12px 7px;color:var(--edge);font:500 15px/1.3 BC,sans-serif;white-space:nowrap;overflow:hidden}
-.strip span:last-child{overflow:hidden;text-overflow:ellipsis}
-.flag{position:absolute;top:9px;left:9px;background:rgba(5,9,7,.86);border-radius:4px;padding:3px 8px;font-size:14px;font-weight:500}
-.wrap{padding:30px var(--pad)}
-.wrap h1{font-size:46px;margin-bottom:8px}
-.lead{max-width:62ch;color:var(--dim)}
-.panel{background:var(--up);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
-.work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:0 var(--pad)}
-.work h2{font-size:25px;margin-bottom:6px}
-.work .panel p{max-width:52ch}
-.dots{display:flex;gap:5px;margin:0 0 14px}
-.dots i{height:5px;flex:1;background:var(--line);border-radius:2px}.dots i.done{background:var(--edge)}
-.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
-textarea{min-height:92px;resize:vertical;background:var(--bg)}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:28px var(--pad) 6px}
-.chip{padding:6px 14px;border-radius:6px;border:1px solid var(--line);color:var(--dim);font-weight:500}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.day{padding:20px var(--pad) 8px;font:600 22px/1.2 BC,sans-serif}
-.day span{color:var(--dim);font-weight:500;margin-left:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;padding:0 var(--pad)}
-.shot{position:relative;aspect-ratio:4/3;background:var(--up);overflow:hidden;border-radius:3px}
+input,textarea{background:rgba(255,255,255,.08);border:0;border-radius:10px;padding:11px 14px;width:100%}
+input::placeholder,textarea::placeholder{color:#8f969f;opacity:1}
+textarea{min-height:88px;resize:vertical;display:block}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+
+nav{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:28px;height:68px;padding:0 var(--pad);transition:background .25s}
+nav.solid{background:rgba(11,12,14,.86);backdrop-filter:blur(18px)}
+nav .logo{font-size:21px;font-weight:650;font-stretch:118%;letter-spacing:-.045em;margin-right:10px;min-height:44px}
+nav .tab{white-space:nowrap;color:rgba(255,255,255,.72);font-weight:550;min-height:44px;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+nav .tab:hover,nav .tab.on{color:#fff}
+nav .tab.on{box-shadow:inset 0 -2px 0 -0px transparent;font-weight:650}
+nav .btn{margin-left:auto;backdrop-filter:blur(14px)}
+#job{padding:10px var(--pad);background:var(--up);font-size:15px;display:flex;gap:16px;align-items:center}
+#job progress{flex:0 1 220px;height:6px;accent-color:#fff}
+main{padding-bottom:96px}
+
+/* the trip you are on */
+.hero{position:relative;height:clamp(560px,calc(100svh - 84px),900px);margin-top:-68px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#000;isolation:isolate}
+.hero .m{position:absolute;inset:0;z-index:-2}
+.hero .m>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.hero .m .sk{opacity:0;transition:opacity .12s}.hero .m .sk.on{opacity:1}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(8,10,12,.5),rgba(8,10,12,0) 24%),radial-gradient(90% 78% at 0% 88%,rgba(8,10,12,.74),rgba(8,10,12,.3) 48%,rgba(8,10,12,0) 78%),linear-gradient(0deg,var(--bg) 1%,rgba(11,12,14,.72) 17%,rgba(11,12,14,0) 46%)}
+.hero .t{padding:0 var(--pad)}
+.hero h1{font-size:clamp(3.1rem,8.6vw,8rem);line-height:.94;margin:6px 0 16px -.045em}
+.hero .next{font-size:clamp(1.05rem,1.5vw,1.28rem);max-width:46ch}
+.hero .next b{font-weight:600}
+.hero .film{margin-top:clamp(20px,3.4vh,34px)}
+
+/* a strip of every shot. Move across it to look through the trip */
+.film{position:relative}
+.film .in{display:flex;gap:3px;overflow-x:auto;padding:4px var(--pad) 18px;scrollbar-width:none;align-items:flex-end;touch-action:pan-x pan-y}
+.film .in::-webkit-scrollbar{display:none}
+.fr{position:relative;flex:0 0 auto;height:var(--fh,68px);aspect-ratio:3/2;border-radius:4px;overflow:hidden;background:var(--up2);opacity:.78;transition:opacity .15s}
+.fr img{width:100%;height:100%;object-fit:cover}
+.fr:hover,.fr.sel{opacity:1}
+.fr.sel{outline:2px solid #fff;outline-offset:2px}
+.fr.nd{margin-left:14px}
+.fr i{position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);display:none}
+.fr.st i{display:block}
+.ph{position:absolute;top:-3px;bottom:11px;width:2px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.6);pointer-events:none;opacity:0}
+.film:hover .ph.live{opacity:1}
+
+section{padding:38px 0 0}
+section>header{display:flex;align-items:baseline;gap:14px;padding:0 var(--pad) 16px;flex-wrap:wrap}
+section h2{font-size:1.5rem}
+.row{display:flex;gap:18px;overflow-x:auto;padding:4px var(--pad) 10px;scroll-snap-type:x proximity;scroll-padding:var(--pad);scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.card{flex:0 0 clamp(270px,30vw,440px);scroll-snap-align:start;display:block}
+.pic{position:relative;aspect-ratio:16/10;background:var(--up);border-radius:var(--r);overflow:hidden;display:block}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic .ln{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:0;box-shadow:0 0 8px rgba(0,0,0,.5)}
+.pic.skim .ln{opacity:1}
+.card.away .pic img{filter:grayscale(1) brightness(.62)}
+.pic.none{display:grid;place-items:center;color:var(--dim);background:var(--up)}
+.cap{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;padding:13px 2px 0;line-height:1.35}
+.cap b{font-weight:600;font-size:1.12rem;letter-spacing:-.02em;flex:1 1 auto}
+.cap .dim{flex:1 0 100%}
+
+/* every trip, as a list */
+.index{padding:0 calc(var(--pad) - 12px)}
+.index h3{font-size:1.02rem;font-weight:600;color:var(--dim);letter-spacing:-.01em;padding:22px 12px 6px}
+.ln2{display:grid;grid-template-columns:84px minmax(120px,1.3fr) minmax(0,1.4fr) minmax(0,1fr) 110px;gap:20px;align-items:center;width:100%;padding:8px 12px;border-radius:12px;transition:background .15s}
+.ln2:hover{background:var(--up)}
+.ln2 .th{width:84px;aspect-ratio:3/2;border-radius:6px;overflow:hidden;background:var(--up2)}
+.ln2 .th img{width:100%;height:100%;object-fit:cover}
+.ln2 b{font-weight:600;font-size:1.08rem;letter-spacing:-.015em;overflow-wrap:anywhere}
+.ln2 span{overflow:hidden;text-overflow:ellipsis}.ln2>span:last-child{text-align:right}
+.ln2.txt{grid-template-columns:minmax(160px,1.3fr) minmax(0,1.4fr) auto}
+
+.wrap{padding:34px var(--pad) 26px}
+.wrap h1{font-size:clamp(2.3rem,4.6vw,3.9rem);margin-bottom:14px}
+.lead{max-width:60ch;color:var(--dim);font-size:1.06rem}
+
+/* one trip: a viewer, the job to do and the strip */
+.trip{position:relative;isolation:isolate;overflow:clip;margin-top:-68px;padding-top:80px}
+.amb{position:absolute;z-index:-1;left:-10%;right:-10%;top:-12%;height:900px;background-size:cover;background-position:center;filter:blur(90px) saturate(1.25);opacity:.38;-webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,400px);gap:clamp(28px,4vw,64px);padding:0 var(--pad);align-items:center}
+.viewer{position:relative;--vh:max(330px,calc(100svh - 318px));aspect-ratio:3/2;width:min(100%,calc(var(--vh)*1.5));border-radius:14px;overflow:hidden;background:rgba(0,0,0,.42)}
+.viewer>.st,.viewer>.sk{position:absolute;inset:0;width:100%;height:100%}
+.viewer .st>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.viewer .sk{object-fit:contain;background:#050607;opacity:0}.viewer .sk.on{opacity:1}
+.viewer .open{position:absolute;inset:0;width:100%}
+.viewer .vb{position:absolute;left:0;right:0;bottom:0;padding:44px 14px 14px 18px;display:flex;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(5,6,7,.78));pointer-events:none}
+.viewer .vb>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.viewer .vb .btn{pointer-events:auto;backdrop-filter:blur(12px)}
+.info h1{margin:4px 0 8px}
+.h1in{background:none;border-radius:10px;padding:2px 10px;margin:0 -10px;width:calc(100% + 20px);font-size:clamp(2.2rem,3.9vw,3.7rem);font-weight:600;font-stretch:116%;letter-spacing:-.045em;line-height:1.05;transition:background .15s;text-overflow:ellipsis}
+.h1in:hover,.h1in:focus{background:rgba(255,255,255,.1)}
+.steps{display:flex;gap:4px;margin:26px 0 14px}
+.steps i{height:4px;flex:1;background:rgba(255,255,255,.2);border-radius:3px}.steps i.done{background:var(--tint)}.steps i.cur{background:#fff}
+.info h2{font-size:1.55rem;margin:2px 0 6px}
+.info .note{display:block;margin-top:22px}
+.info .note span{display:block;margin-bottom:6px}
+.on1:before,.off1:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#6fd39a}
+.off1:before{background:none;box-shadow:inset 0 0 0 2px var(--dim)}
+.bar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:22px var(--pad) 12px}
+.chip{min-height:40px;padding:0 15px;border-radius:9px;color:var(--dim);font-weight:550}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--glass);color:var(--ink)}
+.bar #cnt{padding:0 12px}
+.bar .r{margin-left:auto;display:flex;gap:4px}
+.trip .film{--fh:clamp(76px,11.5vh,104px)}
+
+.day{padding:26px var(--pad) 12px;font-size:1.12rem}
+.day span{color:var(--dim);font-weight:450;margin-left:12px;letter-spacing:-.01em}
+.grid{--h:clamp(120px,15.5vw,224px);display:flex;flex-wrap:wrap;gap:5px;padding:0 var(--pad)}
+.shot{position:relative;isolation:isolate;flex:1 1 calc(var(--h)*1.38);max-width:calc(var(--h)*2.1);height:var(--h);background:var(--up);overflow:hidden;border-radius:6px}
 .shot>button.o{position:absolute;inset:0;width:100%}
-.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+.shot:hover img{transform:scale(1.03)}
 .shot .fn{position:absolute;inset:0;padding:12px;font-size:14px;color:var(--dim);overflow-wrap:anywhere;z-index:-1}
-.shot{isolation:isolate}
-.shot .len{position:absolute;right:6px;bottom:6px;background:rgba(5,9,7,.84);border-radius:3px;padding:1px 6px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
-.shot .off{position:absolute;left:6px;bottom:6px;background:rgba(5,9,7,.84);border-radius:3px;padding:1px 6px;font-size:14px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
-.star{position:absolute;top:2px;right:2px;width:40px;height:40px;display:grid;place-items:center;opacity:0}
-.star svg{width:24px;height:24px;fill:rgba(5,9,7,.5);stroke:#fff;stroke-width:1.6}
+.shot .len,.shot .off{position:absolute;bottom:8px;font-size:14px;font-weight:550;text-shadow:0 1px 6px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;pointer-events:none}
+.shot.v:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(5,6,7,.55));pointer-events:none}.shot .len{right:10px;z-index:1}.shot .off{left:10px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star{position:absolute;top:2px;right:2px;width:44px;height:44px;display:grid;place-items:center;opacity:0;transition:opacity .15s}
+.star svg{width:24px;height:24px;fill:rgba(5,6,7,.35);stroke:#fff;stroke-width:1.7;stroke-linejoin:round;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
 .shot:hover .star,.star:focus-visible,.star.on{opacity:1}
-.star.on svg{fill:var(--edge);stroke:var(--strip)}
-.drive{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
-.drive h3{font-size:23px}.drive .path{overflow-wrap:anywhere;font-size:15px}
+.star.on svg{fill:#fff}
+
+/* drives */
+.drive{display:grid;grid-template-columns:236px minmax(0,1fr) auto;gap:8px 32px;align-items:center;padding:16px 0}
+.drive .has{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:var(--r);overflow:hidden;background:var(--up);height:84px}
+.drive .has img{width:100%;height:84px;object-fit:cover}
+.drive.gone .has img{filter:grayscale(1) brightness(.62)}
+.drive h3{font-size:1.32rem;margin-bottom:4px}.drive .path{overflow-wrap:anywhere}
 .drive .acts{margin:0}
-.on1{color:#8fd6a5}.off1{color:var(--edge)}
-.homes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.homes span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px 5px 12px;display:inline-flex;gap:8px;align-items:center}
-.homes button{width:26px;height:26px;text-align:center;color:var(--dim)}
+.homes{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.homes span{background:var(--glass);border-radius:9px;padding:0 0 0 14px;display:inline-flex;align-items:center}
+.homes button{width:40px;height:40px;text-align:center;color:var(--dim)}.homes button:hover{color:var(--ink)}
 .find{position:relative;max-width:380px}
-.find ul{position:absolute;z-index:6;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--up);border:1px solid var(--line);border-radius:6px}
-.find li button{width:100%;padding:7px 10px;border-radius:4px}.find li button:hover,.find li button:focus{background:var(--bg)}
-.steps3{display:grid;gap:16px;max-width:760px;margin-top:26px}
-.steps3 h2{font-size:25px;margin-bottom:6px}
-dialog{background:var(--up);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:26px;max-width:540px;width:calc(100% - 32px)}
-dialog::backdrop{background:rgba(5,9,7,.75)}
-dialog h2{font-size:32px;margin-bottom:10px}
-.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
-.times .btn{text-align:center;padding:16px 8px;white-space:normal}
-#box{position:fixed;inset:0;z-index:20;background:#060a08;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.find ul{position:absolute;z-index:6;left:0;right:0;top:100%;margin:6px 0 0;padding:6px;list-style:none;background:var(--up2);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.find li button{width:100%;padding:10px 12px;border-radius:8px}.find li button:hover,.find li button:focus{background:rgba(255,255,255,.1)}
+.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px clamp(28px,4vw,60px);margin-top:56px}
+.steps3 h2{font-size:1.32rem;margin-bottom:8px}
+
+dialog{background:var(--up);color:var(--ink);border:0;border-radius:18px;padding:30px;max-width:520px;width:calc(100% - 32px);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(5,6,7,.72)}
+dialog h2{font-size:1.75rem;margin-bottom:10px}
+/* I have free time: one question, one answer */
+dialog.time{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:0;background:#07080a;overflow:hidden auto}
+.time .bgd{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(1.2);opacity:0;transition:opacity .6s}
+.time .bgd.on{opacity:.45}
+.time .q{position:relative;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(32px,6vw,110px);align-items:center;padding:84px clamp(22px,6vw,100px)}
+.time h2{font-size:clamp(1.25rem,1.7vw,1.5rem);margin:0 0 4px}
+.times{display:grid;justify-items:start;margin-top:26px}
+.times button{font-size:clamp(2.1rem,4.7vw,4.3rem);font-weight:600;font-stretch:116%;letter-spacing:-.045em;line-height:1.22;color:#8a9199;transition:color .2s}
+.times button:hover,.times button.go{color:#fff}
+.time .x{position:absolute;z-index:1;top:16px;right:var(--pad)}
+#fr{min-height:300px}
+#fr .im{aspect-ratio:3/2;border-radius:14px;overflow:hidden;background:var(--up2)}
+#fr .im img{width:100%;height:100%;object-fit:cover}
+#fr h3{font-size:clamp(1.8rem,2.7vw,2.5rem);font-stretch:116%;letter-spacing:-.04em;margin:22px 0 6px}
+#fr .acts{margin-top:18px}
+
+#box{position:fixed;inset:0;z-index:20;background:#050607;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #box .stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
-#box .stage>img,#box .stage>video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+#box .stage>img,#box .stage>video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 #box .msg{position:relative;text-align:center;padding:24px;max-width:46ch}
-#box .info{display:flex;gap:8px 16px;align-items:center;padding:12px 20px;background:var(--strip);flex-wrap:wrap}
-#box .info .t{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
-#box .btn.on{color:var(--edge);border-color:var(--edge)}
-#map{display:block;width:100%;height:calc(100vh - 62px);touch-action:none;cursor:grab;background:#0b1210}
-.maptip{position:absolute;pointer-events:none;background:var(--strip);border:1px solid var(--line);border-radius:6px;padding:6px 11px;font-weight:500;white-space:nowrap}
-.mapzoom{position:absolute;right:20px;bottom:20px;display:grid;gap:6px}.mapzoom .btn{width:42px;height:42px;padding:0;text-align:center;font-size:20px}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:6px;font-weight:500;max-width:min(560px,92vw)}
-.proj{flex:0 0 290px;background:var(--up);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
-.proj b{display:block;font-weight:600;overflow-wrap:anywhere}
-#demo{background:var(--edge);color:#1a1206;padding:8px var(--pad);font-weight:500;font-size:15px}#demo a{color:inherit}
-@media(hover:none){.star{opacity:.9}}
-@media(max-width:760px){nav{flex-wrap:wrap;gap:2px 20px;padding-top:10px;padding-bottom:0}nav:after{content:"";flex-basis:100%;order:1}nav .tab{order:2;padding:8px 0}nav .btn{padding:7px 13px}#map{height:calc(100vh - 150px)}#box .info{padding:10px 14px}.work{grid-template-columns:minmax(0,1fr)}.drive{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+#box .info{display:flex;gap:8px;align-items:center;padding:14px 20px;flex-wrap:wrap}
+#box .info .t{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;padding-right:16px}
+#map{display:block;width:100%;height:calc(100svh - 68px);touch-action:none;cursor:grab}
+.maptip{position:absolute;pointer-events:none;background:var(--up2);border-radius:9px;padding:8px 13px;font-weight:550;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.mapzoom{position:absolute;right:var(--pad);bottom:24px;display:grid;gap:6px}.mapzoom .btn{width:46px;height:46px;padding:0;font-size:22px;background:var(--up2)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:40;background:#fff;color:#0b0c0e;padding:13px 20px;border-radius:11px;font-weight:550;max-width:min(560px,92vw);box-shadow:0 16px 50px rgba(0,0,0,.45)}
+#demo{background:#000;color:var(--dim);padding:9px var(--pad);font-size:14px}#demo a{color:var(--ink);text-underline-offset:.2em}
+#demo~main #map{height:calc(100svh - 107px)}
+@media(max-height:820px) and (min-width:861px){.info .steps{margin:16px 0 10px}.info h2{font-size:1.35rem}.info .acts{margin-top:12px;gap:8px}.info .btn{padding:0 14px}.info .link{padding:0 4px}.info .note{margin-top:6px}.info .note span{margin-bottom:4px}.info textarea{min-height:54px;padding:8px 12px}.h1in{font-size:2.5rem}.trip>.flow>.bar{padding:14px var(--pad) 8px}}
+@media(hover:none){.mouse{display:none}.star{opacity:.95}.ph,.pic .ln{display:none}}
+@media(max-width:860px){
+ nav{height:auto;flex-wrap:wrap;gap:0 22px;padding-top:8px;row-gap:0}nav:after{content:"";flex-basis:100%;order:1}nav .tab{order:2}nav .logo{margin-right:0}nav .btn{min-height:44px;padding:0 14px}
+ .hero{margin-top:-104px;height:clamp(520px,calc(100svh - 170px),720px)}.hero .film{--fh:54px}.hero:before{background:linear-gradient(rgba(8,10,12,.62),rgba(8,10,12,.12) 34%),linear-gradient(0deg,var(--bg) 1%,rgba(11,12,14,.84) 26%,rgba(11,12,14,.6) 52%,rgba(11,12,14,0) 82%)}.flow #cnt{display:none}.chip{padding:0 12px}
+ .trip{margin-top:-104px;padding-top:112px}
+ .desk{grid-template-columns:minmax(0,1fr);gap:0;padding:0}.viewer{border-radius:0;width:100%}.info{padding:14px var(--pad) 0;order:4}
+ .flow{display:flex;flex-direction:column}.desk{display:contents}.viewer{order:1}.flow>.bar{order:2;padding:12px var(--pad) 4px}.trip .film,.flow>#g{order:3}
+ .ln2{grid-template-columns:72px minmax(0,1fr) auto;gap:2px 14px}.ln2 .th{width:72px;grid-row:1/3}.ln2 .c3{grid-column:2;grid-row:2}.ln2 .c4{display:none}
+ .ln2.txt{grid-template-columns:minmax(0,1fr) auto}.ln2.txt .c3{grid-column:1}
+ .drive{grid-template-columns:minmax(0,1fr);padding:18px 0}
+ .time .q{grid-template-columns:minmax(0,1fr);align-content:start;gap:24px;padding:84px var(--pad) 40px}.times{margin-top:14px}#fr{min-height:0}#fr .im{aspect-ratio:16/8.4}#fr h3{margin-top:16px}.times button{line-height:1.3}
+ #map{height:calc(100svh - 104px)}#demo~main #map{height:calc(100svh - 164px)}#box .info{padding:12px 14px 18px}
+}
+@media(max-width:860px) and (min-width:560px){.viewer{border-radius:14px;margin:0 var(--pad);width:calc(100% - 2*var(--pad))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="demo">Demo with sample footage and made-up trips. Only you see your stars and notes, and they are not kept. <a href="/credits">Photo credits</a></div>
-<nav><button class="logo" data-go="">Rushes</button><button class="tab" data-go="">Trips</button><button class="tab" data-go="map">Map</button><button class="tab" data-go="files">All files</button><button class="tab" data-go="drives">Drives</button><button class="btn go" id="free">I have free time</button></nav>
+<div id="demo">Demo with sample footage and made-up trips. Your changes are private and not kept. <a href="/credits">Photo credits</a></div>
+<nav><button class="logo" data-go="">Rushes</button><button class="tab" data-go="">Trips</button><button class="tab" data-go="map">Map</button><button class="tab" data-go="files">All files</button><button class="tab" data-go="drives">Drives</button><button class="btn" id="free">I have free time</button></nav>
 <div id="job" hidden role="status"></div><main id="main"></main><div id="box" hidden role="dialog" aria-label="Viewer"></div>
 <dialog id="dlg"></dialog><div id="toast" hidden role="status"></div>
 <script>
@@ -144,6 +235,12 @@ const size=b=>b>1e12?(b/1e12).toFixed(1)+' TB':b>1e9?(b/1e9).toFixed(1)+' GB':b>
 const clock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
 const src=id=>S.sources.find(s=>s.id===id);
 const mins=t=>t.secs>=60?Math.round(t.secs/60)+' min of video':t.videos?pl(t.videos,'clip'):'';
+const ICON={star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.500.8-4.800 4.500 1.300 6.500L12 17.400l-5.800 3.200 1.300-6.500L2.700 9.600l6.500-.8z"/></svg>',full:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg>'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// colour the room from a cover photo
+const tints={};function tint(id){const set=c=>document.documentElement.style.setProperty('--tint',c);if(!id)return set('#9fc3d4');if(tints[id])return set(tints[id]);const im=new Image;im.onload=()=>{const c=document.createElement('canvas');c.width=24;c.height=16;const x=c.getContext('2d');x.drawImage(im,0,0,24,16);const d=x.getImageData(0,0,24,16).data;let r=0,g=0,b=0,w=0;for(let i=0;i<d.length;i+=4){const hi=Math.max(d[i],d[i+1],d[i+2]),k=(hi-Math.min(d[i],d[i+1],d[i+2]))*hi+1;r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;w+=k}
+ r/=w*255;g/=w*255;b/=w*255;const M=Math.max(r,g,b),m=Math.min(r,g,b),D=M-m,h=D?60*(M===r?((g-b)/D+6)%6:M===g?(b-r)/D+2:(r-g)/D+4):200,q=Math.min(.6,D/(1-Math.abs(M+m-1)||1)*1.1);set(tints[id]=`hsl(${h.toFixed(0)} ${(q*100).toFixed(0)}% 74%)`)};im.src='/thumb/'+id}
+addEventListener('scroll',()=>$('nav').classList.toggle('solid',scrollY>($('#demo')?.offsetHeight||0)+30),{passive:true});
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.500.8-4.800 4.500 1.300 6.500L12 17.400l-5.800 3.200 1.300-6.500L2.700 9.600l6.500-.8z"/></svg>';
 
 function go(v){location.hash=v}
@@ -156,10 +253,23 @@ function draw(){token++;drawJob();const[k,id]=view.split('/');
  if(k==='trip')return trip(+id);if(k==='map')return map();if(k==='files')return files();if(k==='drives')return drives();home()}
 
 // ---- home
-function strip(t){return `<span class="strip"><span>${E(span(t.a,t.b))}</span><span>${t.n?E(pl(t.n,'shot')+(t.secs>=60?', '+Math.round(t.secs/60)+' min':'')):'No files yet'}</span></span>`}
-function card(t){const st=t.status==='editing'?'Editing now':t.status==='done'?'Finished':(!t.ready&&t.n)?'Plug in '+(src(t.sources[0])?.label||'drive'):'';
- return `<button class="card" data-go="trip/${t.id}"><span class="pic ${t.cover?'':'none'}">${t.cover?`<img loading="lazy" alt="" src="/thumb/${t.cover}" onerror="this.parentNode.classList.add('none');this.remove()">`:''}${st?`<span class="flag">${E(st)}</span>`:''}<span class="name">${E(t.title)}</span></span>${strip(t)}</button>`}
-function row(title,list,note=''){return list.length?`<section><header><h2>${E(title)}</h2>${note?`<p class="dim">${E(note)}</p>`:''}</header><div class="row">${list.map(card).join('')}</div></section>`:''}
+const reel={};const reelOf=id=>reel[id]=reel[id]||get('/api/media?'+new URLSearchParams({trip:id,limit:200})).then(r=>r.items);
+const plug=t=>'Plug in '+(src(t.sources[0])?.label||'the drive');
+const say=t=>[span(t.a,t.b),t.n?pl(t.n,'shot')+(t.secs>=60?', '+Math.round(t.secs/60)+' min':''):'No files yet'].join(', ');
+function card(t){const away=!t.ready&&t.n,st=t.status==='editing'?'Editing now':t.status==='done'?'Finished':away?plug(t):'';
+ return `<button class="card ${away?'away':''}" data-go="trip/${t.id}" ${t.n?`data-skim="${t.id}"`:''}><span class="pic ${t.cover?'':'none'}">${t.cover?`<img loading="lazy" alt="" src="/view/${t.cover}" onerror="this.remove()">`:'<span>No files yet</span>'}<i class="ln"></i></span><span class="cap"><b>${E(t.title)}</b>${st?`<span>${E(st)}</span>`:''}<span class="dim">${E(say(t))}</span></span></button>`}
+function row(title,list,note=''){return list.length?`<section><header><h2>${E(title)}</h2>${note?`<p class="dim ${/^Move/.test(note)?'mouse':''}">${E(note)}</p>`:''}</header><div class="row">${list.map(card).join('')}</div></section>`:''}
+function line(t){const st=t.status==='editing'?'Editing now':t.status==='done'?'Finished':t.status==='skip'?'Not a film':(!t.ready&&t.n)?'Unplugged':'';
+ return `<button class="ln2" data-go="trip/${t.id}"><span class="th">${t.cover?`<img loading="lazy" alt="" src="/thumb/${t.cover}" onerror="this.remove()">`:''}</span><b>${E(t.title)}</b><span class="dim c3">${E(say(t))}</span><span class="dim c4">${E(t.sources.map(i=>src(i)?.label).filter(Boolean).join(', '))}</span><span class="dim">${E(st)}</span></button>`}
+// move across a card to look through the trip
+main.addEventListener('pointermove',async e=>{if(e.pointerType!=='mouse')return;const c=e.target.closest?.('[data-skim]');if(!c)return;const p=$('.pic',c),im=$('img',p);if(!im)return;const b=p.getBoundingClientRect(),f=Math.min(.999,Math.max(0,(e.clientX-b.left)/b.width));c.f=f;const L=await reelOf(+c.dataset.skim);if(c.f!==f||L.length<2||!c.matches(':hover'))return;im.dataset.o=im.dataset.o||im.src;const m=L[Math.floor(f*L.length)];p.classList.add('skim');$('.ln',p).style.left=f*100+'%';if(c.k!==m.id){c.k=m.id;im.src='/thumb/'+m.id}});
+main.addEventListener('pointerout',e=>{const c=e.target.closest?.('[data-skim]');if(!c||c.contains(e.relatedTarget))return;c.f=c.k=null;const p=$('.pic',c),im=$('img',p);p.classList.remove('skim');if(im?.dataset.o)im.src=im.dataset.o});
+// a strip of shots with a playhead. over(i) runs while moving across it, over(-1) on leaving, pick(i) on a click
+function film(el,items,over,pick){el.innerHTML=`<div class="in">${items.map((m,i)=>`<button class="fr ${m.star?'st':''} ${i&&fmt(m.ts,{dateStyle:'short'})!==fmt(items[i-1].ts,{dateStyle:'short'})?'nd':''}" data-r="${i}" aria-label="${E(m.name)}"><img loading="lazy" alt="" src="/thumb/${m.id}" onerror="this.remove()"><i></i></button>`).join('')}</div><span class="ph"></span>`;
+ const ph=$('.ph',el);let k=-1;el.onpointermove=e=>{if(e.pointerType!=='mouse')return;const r=e.target.closest('[data-r]');ph.classList.toggle('live',!!r);if(!r)return;ph.style.left=e.clientX-el.getBoundingClientRect().left+'px';const i=+r.dataset.r;if(i!==k)over(k=i)};
+ el.onpointerleave=()=>{if(k>-1)over(k=-1)};el.onclick=e=>{const r=e.target.closest('[data-r]');if(r)pick(+r.dataset.r)};
+ $('.in',el).addEventListener('wheel',e=>{const n=e.currentTarget;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&n.scrollWidth>n.clientWidth+4&&(e.deltaY>0?n.scrollLeft+n.clientWidth<n.scrollWidth-2:n.scrollLeft>0)){e.preventDefault();n.scrollLeft+=e.deltaY}},{passive:false})}
+let sharp=0;function peek(im,m){clearTimeout(sharp);im.classList.toggle('on',!!m);if(!m)return;im.src='/thumb/'+m.id;sharp=setTimeout(()=>{const n=new Image;n.onload=()=>{if(im.src.endsWith('/thumb/'+m.id))im.src=n.src};n.src='/view/'+m.id},140)}
 function suggest(max=999){const ok=S.trips.filter(t=>t.n&&t.kind==='trip'&&!['done','skip'].includes(t.status));
  const now=ok.find(t=>t.status==='editing');if(now&&(now.ready||now.step===2))return now;
  const day=Math.floor(Date.now()/864e5);
@@ -169,29 +279,31 @@ function home(){const T=S.trips;
  if(!T.length){main.innerHTML=`<div class="wrap"><h1>${S.job.running?'Reading your files':'No trips found yet'}</h1><p class="lead">${S.job.running?'Trips appear here as each drive finishes. You can leave this open.':S.sources.length?'Nothing on your connected drives was shot away from the places you have lived. Add another drive, or add your Google Maps Timeline so camera files can be placed.':'Connect a drive or folder and Rushes will sort what is on it into trips.'}</p><div class="acts"><button class="btn go" data-go="drives">Connect a drive</button></div></div>`;return}
  const h=suggest(),real=T.filter(t=>t.kind==='trip'&&t.n),live=real.filter(t=>!['done','skip'].includes(t.status));
  const years=[...new Set(real.map(t=>yr(t.a)))],ghost=T.filter(t=>t.kind==='trip'&&!t.n),shoots=T.filter(t=>t.kind==='shoot');
- const st=h&&S.steps[h.step];
- main.innerHTML=(h?`<div class="hero">${h.cover?`<img alt="" src="/view/${h.cover}" onerror="this.remove()">`:''}<div><p class="dim">${E(span(h.a,h.b))}${h.country?', '+E(h.country):''}</p><h1>${E(h.title)}</h1><p class="next">${st?`<b>Next: ${E(st.t.toLowerCase())}.</b> ${st.m} minutes.`:'Every step is done.'} ${E([pl(h.n,'shot'),mins(h)].filter(Boolean).join(', '))} waiting.</p><div class="acts"><button class="btn go" data-go="trip/${h.id}">${h.status==='editing'?'Carry on':'Open this trip'}</button></div></div></div>`:'')
- +row('Ready to edit',live.filter(t=>t.ready).sort((a,b)=>b.videos-a.videos),'Most video first')
+ const st=h&&S.steps[h.step];tint(h?.cover);
+ main.innerHTML=(h?`<div class="hero"><div class="m">${h.cover?`<img alt="" src="/view/${h.cover}" onerror="this.remove()">`:''}<img class="sk" alt=""></div><div class="t"><p>${E(span(h.a,h.b))}${h.country?', '+E(h.country):''}</p><h1>${E(h.title)}</h1><p class="next">${st?`<b>Next: ${E(st.t.toLowerCase())}.</b> ${st.m} minutes.`:'Every step is done.'} ${E([pl(h.n,'shot'),mins(h)].filter(Boolean).join(', '))} waiting.</p><div class="acts"><button class="btn go" data-go="trip/${h.id}">${h.status==='editing'?'Carry on':'Open this trip'}</button></div></div><div class="film" id="hf"></div></div>`:'')
+ +row('Ready to edit',live.filter(t=>t.ready&&t!==h).sort((a,b)=>b.videos-a.videos),'Move across a trip to look through it')
  +row('On drives that are unplugged',live.filter(t=>!t.ready))
- +(S.projects.length?`<section><header><h2>Edits you already started</h2><p class="dim">Project files found on your drives</p></header><div class="row">${S.projects.map(p=>`<button class="proj" data-reveal="${p.id}"><b>${E(p.name)}</b><span class="dim">${E(p.app)}, last touched ${E(fmt(p.mtime,{day:'numeric',month:'short',year:'numeric'}))}<br>${E(p.online?'Show the file':'On '+(src(p.source_id)?.label||'a drive')+', unplugged')}</span></button>`).join('')}</div></section>`:'')
- +years.map(y=>row(String(y),real.filter(t=>yr(t.a)===y))).join('')
+ +(S.projects.length?`<section><header><h2>Edits you already started</h2><p class="dim">Project files found on your drives</p></header><div class="index">${S.projects.map(p=>`<button class="ln2 txt" data-reveal="${p.id}"><b>${E(p.name)}</b><span class="dim c3">${E(p.app)}, last touched ${E(fmt(p.mtime,{day:'numeric',month:'short',year:'numeric'}))}</span><span class="dim">${E(p.online?'Show the file':'On '+(src(p.source_id)?.label||'a drive')+', unplugged')}</span></button>`).join('')}</div></section>`:'')
  +row('Shoots with no place',shoots,'Open one and say where it was')
- +row('You went, but no files are connected',ghost,'From your Google Maps Timeline. The files may be on a drive you have not added')
- +row('Finished films',real.filter(t=>t.status==='done'));
- $$('[data-reveal]').forEach(b=>b.onclick=act(()=>post('/api/reveal',{id:+b.dataset.reveal})))}
+ +(real.length?`<section><header><h2>Every trip</h2></header><div class="index">${years.map(y=>`<h3>${y}</h3>`+real.filter(t=>yr(t.a)===y).map(line).join('')).join('')}</div></section>`:'')
+ +(ghost.length?`<section><header><h2>You went, but no files are connected</h2><p class="dim">From your Google Maps Timeline. The files may be on a drive you have not added</p></header><div class="index">${ghost.map(line).join('')}</div></section>`:'');
+ $$('[data-reveal]').forEach(b=>b.onclick=act(()=>post('/api/reveal',{id:+b.dataset.reveal})));
+ if(h){const tk=token,im=$('.hero .sk');reelOf(h.id).then(L=>{if(tk!==token||!$('#hf'))return;const some=L.length>60?L.filter((_,i)=>i%Math.ceil(L.length/60)===0):L;film($('#hf'),some,i=>peek(im,some[i]),i=>{want=some[i].id;go('trip/'+h.id)});
+  const c=L.find(m=>m.id===h.cover);if(c?.kind==='video'&&c.online&&!calm){const v=document.createElement('video');v.muted=v.loop=v.playsInline=v.autoplay=true;v.style.opacity=0;v.onplaying=()=>{if(v.videoWidth)v.style.opacity=1};v.onerror=()=>v.remove();v.src='/file/'+c.id;$('.hero .sk').before(v)}}).catch(()=>{})}}
 
 // ---- trip
-async function trip(id){const t=S.trips.find(x=>x.id===id);if(!t){main.innerHTML='<div class="wrap"><h1>This trip has moved</h1><p class="lead">Its files were regrouped after the last scan.</p><div class="acts"><button class="btn go" data-go="">See all trips</button></div></div>';return}
- const st=S.steps[t.step],drv=t.sources.map(i=>src(i)).filter(Boolean),loose=t.kind==='shoot';
- main.innerHTML=`<div class="hero small">${t.cover?`<img alt="" src="/view/${t.cover}" onerror="this.remove()">`:''}<div><p class="dim">${E(span(t.a,t.b))}${t.region?', '+E([t.region,t.country].filter(Boolean).join(', ')):''}</p><h1>${E(t.title)}</h1><p>${E([pl(t.n,'shot'),mins(t),t.stars?pl(t.stars,'star'):''].filter(Boolean).join(', '))}</p><p>${drv.map(d=>`${E(d.label)} <span class="${d.online?'on1':'off1'}">${d.online?'connected':'unplugged'}</span>`).join(', ')}</p></div></div>
- ${t.n?`<div class="work"><div class="panel">${loose?`<h2>Where was this?</h2><p class="dim">These files carry no location. Name the place and they become a trip.</p><div style="margin-top:14px">${finder('Type a town or city')}</div>`:
- `<div class="dots" role="img" aria-label="${t.step} of ${S.steps.length} steps done">${S.steps.map((_,i)=>`<i class="${i<t.step?'done':''}"></i>`).join('')}</div>${t.status==='done'?'<h2>Finished</h2><p class="dim">This film is out in the world.</p>':t.status==='skip'?'<h2>Not a film</h2><p class="dim">Rushes will not suggest this trip.</p>':st?`<h2>${E(st.t)}</h2><p>${E(st.d)} <span class="dim">About ${st.m} minutes.</span></p>`:'<h2>Every step is done</h2>'}
- <div class="acts">${['done','skip'].includes(t.status)?'<button class="btn" id="reopen">Put it back in the list</button>':`${t.status!=='editing'?'<button class="btn go" id="start">Start this film</button>':`<button class="btn go" id="did">Done, next step</button>`}<button class="btn" id="xml">Make editor timeline</button>${t.step&&t.status==='editing'?'<button class="link" id="back">Back a step</button>':''}<button class="link" id="skip">Not a film</button>`}</div>`}</div>
- <div class="panel"><label><span class="dim">Trip name</span><input id="title" value="${E(t.title)}" maxlength="80"></label><label style="display:block;margin-top:12px"><span class="dim">Notes</span><textarea id="notes" placeholder="What is this film about?">${E(t.notes)}</textarea></label></div></div>`:`<div class="wrap"><p class="lead">Your Google Maps Timeline says you were here, but no connected drive has files from these dates. Plug in your other drives and add them.</p><div class="acts"><button class="btn go" data-go="drives">Connect a drive</button></div></div>`}
- ${t.n?bar(['All','Videos','Photos','Starred']):''}<div id="g"></div>`;
+let want=null,sel=-1,sheet=false;async function trip(id){const t=S.trips.find(x=>x.id===id);if(!t){main.innerHTML='<div class="wrap"><h1>This trip has moved</h1><p class="lead">Its files were regrouped after the last scan.</p><div class="acts"><button class="btn go" data-go="">See all trips</button></div></div>';return}
+ const st=S.steps[t.step],drv=t.sources.map(i=>src(i)).filter(Boolean),loose=t.kind==='shoot';tint(t.cover);
+ const work=loose?`<h2 style="margin-top:28px">Where was this?</h2><p class="dim">These files carry no location. Name the place and they become a trip.</p><div style="margin-top:14px">${finder('Type a town or city')}</div>`
+ :`<div class="steps" role="img" aria-label="${t.step} of ${S.steps.length} steps done">${S.steps.map((_,i)=>`<i class="${i<t.step?'done':i===t.step?'cur':''}"></i>`).join('')}</div>${t.status==='done'?'<h2>Finished</h2><p class="dim">This film is out in the world.</p>':t.status==='skip'?'<h2>Not a film</h2><p class="dim">Rushes will not suggest this trip.</p>':st?`<h2>${E(st.t)}</h2><p>${E(st.d)} <span class="dim">About ${st.m} minutes.</span></p>`:'<h2>Every step is done</h2>'}
+ <div class="acts">${['done','skip'].includes(t.status)?'<button class="btn" id="reopen">Put it back in the list</button>':`${t.status!=='editing'?'<button class="btn go" id="start">Start this film</button>':`<button class="btn go" id="did">Done, next step</button>`}<button class="btn" id="xml">Make editor timeline</button>${t.step&&t.status==='editing'?'<button class="link" id="back">Back a step</button>':''}<button class="link" id="skip">Not a film</button>`}</div>`;
+ main.innerHTML=t.n?`<div class="trip"><div class="amb" ${t.cover?`style="background-image:url(/thumb/${+t.cover})"`:''}></div><div class="flow"><div class="desk"><div class="viewer" id="vw"><div class="st"></div><img class="sk" alt=""><button class="open" id="vo" aria-label="Open this shot full screen"></button><div class="vb"><span id="vn"></span><button class="btn" id="vs">${ICON.star}<span>Star</span></button></div></div>
+ <div class="info"><p class="dim">${E(span(t.a,t.b))}${t.region?', '+E([t.region,t.country].filter(Boolean).join(', ')):''}</p><h1 style="font-size:0;line-height:0;margin:0"><input class="h1in" id="title" value="${E(t.title)}" maxlength="80" aria-label="Trip name"></h1><p style="margin-top:8px">${E([pl(t.n,'shot'),mins(t)].filter(Boolean).join(', '))}<span id="sc">${t.stars?', '+pl(t.stars,'star'):''}</span></p><p class="dim">${drv.map(d=>`<span class="${d.online?'on1':'off1'}">${E(d.label)}${d.online?'':', unplugged'}</span>`).join('&ensp;')}</p>${work}<label class="note"><span class="dim">Notes</span><textarea id="notes" rows="2" placeholder="What is this film about?">${E(t.notes)}</textarea></label></div></div>
+ ${bar(['All','Videos','Photos','Starred'],1)}<div class="film" id="film"></div><div id="g" hidden></div></div></div>`
+ :`<div class="wrap"><p class="dim">${E(span(t.a,t.b))}${t.country?', '+E(t.country):''}</p><h1>${E(t.title)}</h1><p class="lead">Your Google Maps Timeline says you were here, but no connected drive has files from these dates. Plug in your other drives and add them.</p><div class="acts"><button class="btn go" data-go="drives">Connect a drive</button></div></div>`;
  const save=act(async b=>{const r=await post('/api/trip',{id,...b});return r});
- const redo=async()=>{const y=scrollY;S=await get('/api/state');draw();scrollTo(0,y)};
- $('#title')&&($('#title').onchange=async e=>{await save({title:e.target.value.trim()});redo()});
+ const redo=async()=>{const y=scrollY;want=gridItems[sel]?.id;S=await get('/api/state');draw();scrollTo(0,y)};
+ $('#title')&&($('#title').onchange=async e=>{await save({title:e.target.value.trim()});redo()});$('#title')&&($('#title').onkeydown=e=>{if(e.key==='Enter')e.target.blur()});
  $('#notes')&&($('#notes').onchange=async e=>{await save({notes:e.target.value});t.notes=e.target.value;toast('Saved')});
  const on=(q,f)=>$(q)&&($(q).onclick=act(f));
  on('#start',async()=>{const r=await save({status:'editing'});if(r?.conflict)return ask(`Finish ${r.conflict} first?`,`You are already editing ${r.conflict}. Two films at once is how both stay unfinished.`,`Stay with ${r.conflict}`,'Switch anyway',null,async()=>{await save({status:'editing',force:1});redo()});redo()});
@@ -199,32 +311,43 @@ async function trip(id){const t=S.trips.find(x=>x.id===id);if(!t){main.innerHTML
  on('#back',async()=>{await save({step:t.step-1});redo()});on('#skip',async()=>{await save({status:'skip'});redo()});on('#reopen',async()=>{await save({status:'waiting',step:Math.min(t.step,S.steps.length-1)});redo()});
  on('#xml',async()=>{const r=await post('/api/export',{id});ask('Timeline ready',`${pl(r.count,'starred shot')} in order. On your own computer, Rushes now writes a timeline file you import into Premiere Pro or DaVinci Resolve. The demo stops here.`,'Close')});
  if(loose)wireFinder(act(async p=>{const r=await post('/api/trip/place',{id,lat:p.lat,lon:p.lon});if(r.trip){if(view==='trip/'+r.trip)route();else go('trip/'+r.trip)}else{toast('That is one of the places you have lived, so it is not listed as a trip.');go('')}}));
- if(t.n){wireBar({trip:id});load({trip:id},true)}}
+ if(t.n){sel=-1;const v=$('#vw');$('#vo').onclick=()=>openBox(sel);$('#vs').onclick=()=>star(sel);$$('[data-w]').forEach(b=>b.onclick=()=>{sheet=b.dataset.w==='1';lay()});lay();wireBar({trip:id});load({trip:id},true)}}
+function lay(){$$('[data-w]').forEach(b=>{const on=(b.dataset.w==='1')===sheet;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#film').hidden=sheet;$('#g').hidden=!sheet}
+// show one shot in the trip's viewer
+function show(i){const m=gridItems[i],v=$('#vw');if(!m||!v)return;sel=i;const st=$('.st',v);$$('#film .fr').forEach((b,k)=>b.classList.toggle('sel',k===i));const f=$$('#film .fr')[i];if(f){const n=f.parentNode,a=f.offsetLeft-n.offsetLeft;if(a<n.scrollLeft+40||a+f.offsetWidth>n.scrollLeft+n.clientWidth-40)n.scrollTo({left:a-n.clientWidth/2,behavior:calm?'auto':'smooth'})}
+ st.innerHTML=`<img alt="${E(m.name)}" src="/thumb/${m.id}">`;const im=new Image;im.alt=m.name;im.onload=()=>{if(sel===i&&!st.querySelector('video.ok'))st.replaceChildren(im,...$$('video',st))};im.src='/view/'+m.id;
+ if(m.kind==='video'&&m.online){const c=document.createElement('video');c.muted=c.loop=c.playsInline=true;c.autoplay=!calm;c.style.opacity=0;c.onplaying=()=>{if(c.videoWidth){c.style.opacity=1;c.classList.add('ok')}};c.onerror=()=>c.remove();c.src='/file/'+m.id;st.append(c)}
+ label()}
+function label(){const m=gridItems[sel],b=$('#vs');if(!m||!b)return;$('#vn').textContent=[m.name,fmt(m.ts,{weekday:'short',hour:'2-digit',minute:'2-digit'}),m.kind==='video'&&m.dur?clock(m.dur):'',m.online?'':src(m.source_id)?.label+' unplugged'].filter(Boolean).join(', ');b.classList.toggle('on',!!m.star);b.lastElementChild.textContent=m.star?'Starred':'Star'}
 
 // ---- grids
-function bar(names){return `<div class="bar">${names.map((n,i)=>`<button class="chip ${i?'':'on'}" data-f="${n}" aria-pressed="${!i}">${n}</button>`).join('')}<span class="dim" id="cnt"></span></div>`}
+function bar(names,two){return `<div class="bar">${names.map((n,i)=>`<button class="chip ${i?'':'on'}" data-f="${n}" aria-pressed="${!i}">${n}</button>`).join('')}<span class="dim" id="cnt"></span>${two?'<span class="r"><button class="chip" data-w="0">Strip</button><button class="chip" data-w="1">Grid</button></span>':''}</div>`}
 function wireBar(base){$$('.chip[data-f]').forEach(b=>b.onclick=()=>{$$('.chip[data-f]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});const f=b.dataset.f;load({...base,...(f==='Videos'?{kind:'video'}:f==='Photos'?{kind:'photo'}:f==='Starred'?{star:1}:{})},true)})}
-const load=act(async(q,fresh)=>{if(fresh){gridItems=[];gridQ=q;const g=$('#g');if(g)g.innerHTML=''}const tk=token,my=gridQ;
+const load=act(async(q,fresh)=>{if(fresh){gridItems=[];gridQ=q;sel=-1;const g=$('#g');if(g)g.innerHTML=''}const tk=token,my=gridQ;
  const r=await get('/api/media?'+new URLSearchParams({...q,offset:gridItems.length,limit:200}));if(tk!==token||my!==gridQ)return;
  const from=gridItems.length;gridItems.push(...r.items);gridTotal=r.total;const c=$('#cnt');if(c)c.textContent=pl(r.total,'file');paint(from)});
-function paint(from){const g=$('#g');if(!g)return;$('#more')?.remove();
- if(!gridItems.length){g.innerHTML=`<div class="wrap dim">${gridQ.star?'Nothing starred yet. Hover a shot and press the star, or press S while viewing it.':'Nothing here.'}</div>`;return}
+function reelUp(){const f=$('#film');if(!f)return;if(!gridItems.length){f.innerHTML=`<p class="dim" style="padding:20px var(--pad)">${gridQ.star?'Nothing starred yet. Press the star on a shot, or press S.':'Nothing here.'}</p>`;return}
+ film(f,gridItems,i=>peek($('#vw .sk'),gridItems[i]),i=>{peek($('#vw .sk'));show(i)});let i=want?gridItems.findIndex(m=>m.id===want):-1;if(i<0){const c=S.trips.find(t=>'trip/'+t.id===view)?.cover;i=gridItems.findIndex(m=>m.id===c)}want=null;
+ if(sel<0||i>=0)show(Math.max(0,i));else $$('#film .fr')[sel]?.classList.add('sel');
+ if(gridItems.length<gridTotal){$('.in',f).insertAdjacentHTML('beforeend','<button class="btn" style="flex:0 0 auto;align-self:center;margin:0 20px">Show more</button>');$('.in>.btn',f).onclick=e=>{e.stopPropagation();want=gridItems[sel]?.id;load(gridQ)}}}
+function paint(from){reelUp();const g=$('#g');if(!g)return;$('#more')?.remove();
+ if(!gridItems.length){g.innerHTML=`<div class="wrap dim">${gridQ.star?'Nothing starred yet. Press the star on a shot, or press S while viewing it.':'Nothing here.'}</div>`;return}
  let cur=from?g.lastElementChild:null,key=cur?.dataset.k,h='';
  for(let i=from;i<gridItems.length;i++){const m=gridItems[i],k=fmt(m.ts,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   if(k!==key){if(cur){cur.insertAdjacentHTML('beforeend',h)}h='';const pc=[];for(let j=i;j<gridItems.length&&pc.length<3;j++){if(fmt(gridItems[j].ts,{weekday:'long',day:'numeric',month:'long',year:'numeric'})!==k)break;const c=gridItems[j].city;if(c&&!pc.includes(c))pc.push(c)}
    g.insertAdjacentHTML('beforeend',`<h3 class="day">${E(k)}<span>${E(pc.join(', '))}</span></h3><div class="grid" data-k="${E(k)}"></div>`);cur=g.lastElementChild;key=k}
   h+=shot(m,i)}
  if(cur)cur.insertAdjacentHTML('beforeend',h);
- if(gridItems.length<gridTotal){main.insertAdjacentHTML('beforeend','<div class="wrap" id="more"><button class="btn">Show more</button></div>');const m=$('#more');$('button',m).onclick=()=>{io.disconnect();load(gridQ)};const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();load(gridQ)}},{rootMargin:'900px'});io.observe(m)}}
-function shot(m,i){return `<div class="shot"><span class="fn">${E(m.name)}</span><button class="o" data-i="${i}" aria-label="Open ${E(m.name)}"><img loading="lazy" alt="" src="/thumb/${m.id}" onerror="this.remove()"></button>${m.kind==='video'?`<span class="len">${m.dur?clock(m.dur):'Video'}</span>`:''}${m.online?'':`<span class="off">${E(src(m.source_id)?.label||'Drive')}</span>`}<button class="star ${m.star?'on':''}" data-s="${i}" aria-pressed="${!!m.star}" aria-label="Star ${E(m.name)}">${STAR}</button></div>`}
+ if(gridItems.length<gridTotal){if($('#film')&&!sheet)return;main.insertAdjacentHTML('beforeend','<div class="wrap" id="more"><button class="btn">Show more</button></div>');const m=$('#more');$('button',m).onclick=()=>{io.disconnect();load(gridQ)};const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();load(gridQ)}},{rootMargin:'900px'});io.observe(m)}}
+function shot(m,i){return `<div class="shot ${m.kind==='video'?'v':''}"><span class="fn">${E(m.name)}</span><button class="o" data-i="${i}" aria-label="Open ${E(m.name)}"><img loading="lazy" alt="" src="/thumb/${m.id}" onerror="this.remove()"></button>${m.kind==='video'?`<span class="len">${m.dur?clock(m.dur):'Video'}</span>`:''}${m.online?'':`<span class="off">${E(src(m.source_id)?.label||'Drive')}</span>`}<button class="star ${m.star?'on':''}" data-s="${i}" aria-pressed="${!!m.star}" aria-label="Star ${E(m.name)}">${STAR}</button></div>`}
 main.addEventListener('click',e=>{const o=e.target.closest('[data-i]'),s=e.target.closest('[data-s]');if(s)star(+s.dataset.s);else if(o)openBox(+o.dataset.i)});
-const star=act(async i=>{const m=gridItems[i];const v=m.star?0:1;await post('/api/star',{id:m.id,star:v});m.star=v;const b=$(`[data-s="${i}"]`);b?.classList.toggle('on',!!v);b?.setAttribute('aria-pressed',!!v);const t=S.trips.find(x=>x.id===m.trip_id);if(t)t.stars+=v?1:-1;if(boxI===i)$('#bs').classList.toggle('on',!!v),$('#bs').textContent=v?'Starred':'Star'});
+const star=act(async i=>{const m=gridItems[i];const v=m.star?0:1;await post('/api/star',{id:m.id,star:v});m.star=v;const b=$(`[data-s="${i}"]`);b?.classList.toggle('on',!!v);b?.setAttribute('aria-pressed',!!v);$$('#film .fr')[i]?.classList.toggle('st',!!v);delete reel[m.trip_id];if(i===sel)label();const t=S.trips.find(x=>x.id===m.trip_id);if(t){t.stars+=v?1:-1;const c=$('#sc');if(c&&view==='trip/'+t.id)c.textContent=t.stars?', '+pl(t.stars,'star'):''}if(boxI===i)$('#bs').classList.toggle('on',!!v),$('#bs').lastElementChild.textContent=v?'Starred':'Star'});
 function files(){main.innerHTML=`<div class="wrap" style="padding-bottom:0"><h1>All files</h1><p class="lead">Everything shot on a camera or phone, newest first. Screenshots and graphics are left out.</p></div>${bar(['All','Videos','Photos','Starred'])}<div id="g"></div>`;wireBar({});load({},true)}
 
 // ---- viewer
 function openBox(i){if(i<0||i>=gridItems.length)return;boxI=i;const m=gridItems[i],b=$('#box');b.hidden=false;document.body.style.overflow='hidden';
- b.innerHTML=`<div class="stage"></div><div class="info"><div class="t"><b>${E(m.name)}</b><br><span class="dim">${E([fmt(m.ts,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+(m.ts_src==='file'?' (file date)':''),m.city,[m.make,m.model].filter(Boolean).join(' '),m.w?m.w+' × '+m.h:'',m.fps?Math.round(m.fps*100)/100+' fps':'',size(m.size),'on '+m.on.map(x=>src(x)?.label).filter(Boolean).join(' and ')].filter(Boolean).join(', '))}</span></div>
- <button class="btn" id="bp" ${i?'':'disabled'}>Previous</button><button class="btn" id="bn" ${i<gridItems.length-1?'':'disabled'}>Next</button><button class="btn ${m.star?'on':''}" id="bs">${m.star?'Starred':'Star'}</button>${m.trip_id?'<button class="btn" id="bc">Use as cover</button>':''}<button class="btn" id="bo">Open in app</button><button class="btn" id="br">Show in folder</button><button class="btn" id="bx">Close</button></div>`;
+ b.innerHTML=`<div class="stage"></div><div class="info"><div class="t"><b style="font-weight:600">${E(m.name)}</b><br><span class="dim">${E([fmt(m.ts,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+(m.ts_src==='file'?' (file date)':''),m.city,[m.make,m.model].filter(Boolean).join(' '),m.w?m.w+' × '+m.h:'',m.fps?Math.round(m.fps*100)/100+' fps':'',size(m.size),'on '+m.on.map(x=>src(x)?.label).filter(Boolean).join(' and ')].filter(Boolean).join(', '))}</span></div>
+ <button class="btn" id="bp" ${i?'':'disabled'}>Previous</button><button class="btn" id="bn" ${i<gridItems.length-1?'':'disabled'}>Next</button><button class="btn ${m.star?'on':''}" id="bs">${ICON.star}<span>${m.star?'Starred':'Star'}</span></button>${m.trip_id?'<button class="btn" id="bc">Use as cover</button>':''}<button class="btn" id="bo">Open in app</button><button class="btn" id="br">Show in folder</button><button class="btn" id="bx">Close</button></div>`;
  const s=$('.stage',b),msg=(h,p,btn)=>{s.innerHTML=`<div class="msg"><h2>${E(h)}</h2><p class="dim">${E(p)}</p>${btn?'<div class="acts" style="justify-content:center"><button class="btn go" id="mo">Open in video player</button></div>':''}</div>`;if(btn)$('#mo').onclick=$('#bo').onclick};
  $('#bp').onclick=()=>openBox(i-1);$('#bn').onclick=()=>openBox(i+1);$('#bs').onclick=()=>star(i);$('#bx').onclick=closeBox;
  $('#bo').onclick=act(()=>post('/api/open',{id:m.id}));$('#br').onclick=act(()=>post('/api/reveal',{id:m.id}));
@@ -234,8 +357,9 @@ function openBox(i){if(i<0||i>=gridItems.length)return;boxI=i;const m=gridItems[
    v.onloadedmetadata=()=>{if(!v.videoWidth)v.onerror()};s.append(v)}}
  else{const im=new Image;im.alt=m.name;im.onerror=()=>msg('No preview for this photo',m.online?'Open it in another app to see it.':'Plug in '+(src(m.source_id)?.label||'the drive')+' to see it.');im.src='/view/'+m.id;s.append(im)}
  $('#bn').disabled?$('#bx').focus():$('#bn').focus();if(i>gridItems.length-20&&gridItems.length<gridTotal)load(gridQ)}
-function closeBox(){const b=$('#box');if(b.hidden)return;b.hidden=true;b.innerHTML='';document.body.style.overflow='';const i=boxI;boxI=-1;$(`[data-i="${i}"]`)?.focus()}
-addEventListener('keydown',e=>{if($('#box').hidden||e.metaKey||e.ctrlKey||e.target.tagName==='VIDEO'&&e.key.startsWith('Arrow'))return;const k=e.key.toLowerCase();if(k==='escape')closeBox();else if(k==='arrowright')openBox(boxI+1);else if(k==='arrowleft')openBox(boxI-1);else if(k==='s')star(boxI);else if(k==='o')$('#bo').click()});
+function closeBox(){const b=$('#box');if(b.hidden)return;b.hidden=true;b.innerHTML='';document.body.style.overflow='';const i=boxI;boxI=-1;if($('#film')&&!sheet){show(i);$('#vo').focus()}else $(`[data-i="${i}"]`)?.focus()}
+addEventListener('keydown',e=>{if($('#box').hidden&&$('#film')&&!sheet&&sel>=0&&!$('#dlg').open&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='arrowright'&&gridItems[sel+1])e.preventDefault(),show(sel+1);else if(k==='arrowleft'&&sel)e.preventDefault(),show(sel-1);else if(k==='s')star(sel);return}
+ if($('#box').hidden||e.metaKey||e.ctrlKey||e.target.tagName==='VIDEO'&&e.key.startsWith('Arrow'))return;const k=e.key.toLowerCase();if(k==='escape')closeBox();else if(k==='arrowright')openBox(boxI+1);else if(k==='arrowleft')openBox(boxI-1);else if(k==='s')star(boxI);else if(k==='o')$('#bo').click()});
 
 // ---- drives and setup
 function finder(ph){return `<div class="find"><input id="fq" placeholder="${E(ph)}" aria-label="${E(ph)}" autocomplete="off"><ul id="fl" hidden></ul></div>`}
@@ -243,17 +367,17 @@ function wireFinder(cb){const q=$('#fq'),l=$('#fl');let t;q.oninput=()=>{clearTi
 let homes=null;const START=[{name:'Guwahati',lat:26.1844,lon:91.7458},{name:'Tezpur',lat:26.6333,lon:92.8},{name:'Kanpur',lat:26.4652,lon:80.3498},{name:'Bengaluru',lat:12.9719,lon:77.5937}];
 function homesHtml(){return `<div class="homes">${homes.map((h,i)=>`<span>${E(h.name)}<button data-h="${i}" aria-label="Remove ${E(h.name)}">×</button></span>`).join('')}</div>${finder('Add a place you have lived')}`}
 function wireHomes(el,save){el.innerHTML=homesHtml();$$('[data-h]',el).forEach(b=>b.onclick=()=>{homes.splice(+b.dataset.h,1);wireHomes(el,save);save?.()});wireFinder(p=>{homes.push({name:p.name,lat:p.lat,lon:p.lon});wireHomes(el,save);save?.()})}
-function setup(){homes=S.homes.length?S.homes:START.map(x=>({...x}));main.innerHTML=`<div class="wrap"><h1>Where have you lived?</h1><p class="lead">Rushes treats anything shot away from these places as a trip. Remove any that are wrong and add any that are missing.</p><div class="steps3"><div class="panel"><div id="hm"></div><div class="acts"><button class="btn go" id="hs">These are right</button></div></div></div></div>`;
+function setup(){homes=S.homes.length?S.homes:START.map(x=>({...x}));main.innerHTML=`<div class="wrap"><h1>Where have you lived?</h1><p class="lead">Rushes treats anything shot away from these places as a trip. Remove any that are wrong and add any that are missing.</p><div class="steps3"><div><div id="hm"></div><div class="acts"><button class="btn go" id="hs">These are right</button></div></div></div></div>`;
  wireHomes($('#hm'));$('#hs').onclick=act(async()=>{if(!homes.length)return toast('Add at least one place.');await post('/api/homes',{homes});go('drives');if(view==='drives')route()})}
 function drives(){homes=S.homes.map(x=>({...x}));const d=S.dup,tl=S.timeline;
  main.innerHTML=`<div class="wrap"><h1>Drives and folders</h1><p class="lead">Rushes only reads your files. It never moves, renames or deletes them. Once a drive has been read you can unplug it and still browse what is on it.</p>
- <div style="margin:20px 0">${S.sources.map(s=>`<div class="drive"><div><h3>${E(s.label)}</h3><p class="path dim"><span class="${s.online?'on1':'off1'}">${s.online?'Connected':'Unplugged'}</span>, ${E(s.path)}</p><p class="dim">${pl(s.files||0,'file')}, ${pl(s.videos||0,'video')}, ${size(s.size)}${s.cloud?`. ${pl(s.cloud,'file')} are in the cloud and not downloaded, so they are listed without previews`:''}</p></div><div class="acts">${s.online?`<button class="btn" data-scan="${s.id}">Read again</button>`:`<button class="btn" data-move="${s.id}">Find this drive</button>`}<button class="link" data-name="${s.id}">Rename</button><button class="link" data-rm="${s.id}">Remove</button></div></div>`).join('')||'<p>Nothing connected yet.</p>'}</div>
+ <div style="margin:30px 0 14px">${S.sources.map(s=>`<div class="drive ${s.online?'':'gone'}"><div class="has">${[...S.trips.filter(t=>t.cover&&t.sources.includes(s.id)),{},{},{}].slice(0,3).map(t=>t.cover?`<img alt="" loading="lazy" src="/thumb/${t.cover}" onerror="this.remove()">`:'').join('')}</div><div><h3>${E(s.label)}</h3><p class="path"><span class="${s.online?'on1':'off1'}">${s.online?'Connected':'Unplugged'}</span><span class="dim">, ${E(s.path)}</span></p><p>${E(S.trips.filter(t=>t.sources.includes(s.id)).slice(0,6).map(t=>t.title).join(', ')||'No trips on this one yet')}</p><p class="dim">${pl(s.files||0,'file')}, ${pl(s.videos||0,'video')}, ${size(s.size)}${s.cloud?`. ${pl(s.cloud,'file')} are in the cloud and not downloaded, so they are listed without previews`:''}</p></div><div class="acts">${s.online?`<button class="btn" data-scan="${s.id}">Read again</button>`:`<button class="btn" data-move="${s.id}">Find this drive</button>`}<button class="link" data-name="${s.id}">Rename</button><button class="link" data-rm="${s.id}">Remove</button></div></div>`).join('')||'<p>Nothing connected yet.</p>'}</div>
  <div class="acts"><button class="btn go" id="pick">Choose a folder</button>${S.volumes.map((v,i)=>`<button class="btn" data-v="${i}">Add ${E(v.name)}</button>`).join('')}</div>
  <form id="pf" class="acts" style="max-width:560px"><input id="pp" style="flex:1;width:auto" placeholder="Or paste a folder path" aria-label="Folder path"><button class="btn">Add</button></form>
  ${d.n?`<p class="lead" style="margin-top:18px">${pl(d.n,'extra copy').replace('copys','copies')} found across your drives, taking ${size(d.s)}. Each shot is shown once.</p>`:''}
- <div class="steps3"><div class="panel"><h2>Google Maps Timeline</h2><p class="dim">${tl.n?`${pl(tl.n,'place record')} from ${E(fmt(tl.a,{month:'short',year:'numeric'}))} to ${E(fmt(tl.b,{month:'short',year:'numeric'}))}.`:'This is how camera files with no GPS get a place. Export it on your phone, send it to this computer and choose it here.'}</p><p class="dim" style="margin-top:8px">Android: Settings, Location, Location services, Timeline, Export Timeline data. iPhone: Google Maps, your picture, Settings, Personal content, Export Timeline data.</p><div class="acts"><button class="btn" id="tl">${tl.n?'Add a newer export':'Choose Timeline.json'}</button></div></div>
- <div class="panel"><h2>Google Photos</h2><p class="dim">Google no longer lets apps read your whole library. Go to takeout.google.com, choose only Google Photos and download it. Unzip it into one folder and add that folder above. Dates and places come across.</p></div>
- <div class="panel"><h2>Places you have lived</h2><p class="dim">Anything shot away from these counts as a trip.</p><div id="hm"></div></div></div></div>`;
+ <div class="steps3"><div><h2>Google Maps Timeline</h2><p class="dim">${tl.n?`${pl(tl.n,'place record')} from ${E(fmt(tl.a,{month:'short',year:'numeric'}))} to ${E(fmt(tl.b,{month:'short',year:'numeric'}))}.`:'This is how camera files with no GPS get a place. Export it on your phone, send it to this computer and choose it here.'}</p><p class="dim" style="margin-top:8px">Android: Settings, Location, Location services, Timeline, Export Timeline data. iPhone: Google Maps, your picture, Settings, Personal content, Export Timeline data.</p><div class="acts"><button class="btn" id="tl">${tl.n?'Add a newer export':'Choose Timeline.json'}</button></div></div>
+ <div><h2>Google Photos</h2><p class="dim">Google no longer lets apps read your whole library. Go to takeout.google.com, choose only Google Photos and download it. Unzip it into one folder and add that folder above. Dates and places come across.</p></div>
+ <div><h2>Places you have lived</h2><p class="dim">Anything shot away from these counts as a trip.</p><div id="hm"></div></div></div></div>`;
  const reload=async()=>{S=await get('/api/state');if(view==='drives')draw()},add=act(async p=>{await post('/api/source/add',{path:p});await reload();poll()});
  $('#pick').onclick=()=>toast(OFF);$('#pf').onsubmit=e=>{e.preventDefault();toast(OFF)};
  $$('[data-v]').forEach(b=>b.onclick=()=>add(S.volumes[+b.dataset.v].path));
@@ -263,28 +387,32 @@ function drives(){homes=S.homes.map(x=>({...x}));const d=S.dup,tl=S.timeline;
  $$('[data-move]').forEach(b=>b.onclick=act(async()=>{const r=await post('/api/source/pick');if(r.path){await post('/api/source/edit',{id:+b.dataset.move,path:r.path});reload()}}));
  $('#tl').onclick=()=>toast(OFF);
  wireHomes($('#hm'),()=>toast(OFF))}
-function ask(h,p,a,b,fa,fb){const d=$('#dlg');d.innerHTML=`<h2>${E(h)}</h2><p style="overflow-wrap:anywhere">${E(p)}</p><div class="acts"><button class="btn go" id="da">${E(a)}</button>${b?`<button class="btn" id="db">${E(b)}</button>`:''}</div>`;d.showModal();$('#da').onclick=()=>{d.close();fa?.()};if(b)$('#db').onclick=()=>{d.close();fb?.()}}
+function ask(h,p,a,b,fa,fb){const d=$('#dlg');d.className='';d.innerHTML=`<h2>${E(h)}</h2><p style="overflow-wrap:anywhere">${E(p)}</p><div class="acts"><button class="btn go" id="da">${E(a)}</button>${b?`<button class="btn" id="db">${E(b)}</button>`:''}</div>`;d.showModal();$('#da').onclick=()=>{d.close();fa?.()};if(b)$('#db').onclick=()=>{d.close();fb?.()}}
 function prompt2(h,p,v,f){const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2>${E(h)}</h2><p class="dim" style="margin-bottom:12px">${E(p)}</p><input id="dv" aria-label="${E(h)}" value="${E(v)}"><div class="acts"><button class="btn go">Save</button><button class="btn" type="button" id="dc">Cancel</button></div></form>`;d.showModal();$('#dv').select();$('#dc').onclick=()=>d.close();$('form',d).onsubmit=()=>{const x=$('#dv').value.trim();if(x)f(x)}}
-$('#free').onclick=()=>{const d=$('#dlg');d.innerHTML='<h2>How long have you got?</h2><p class="dim">You get one trip and one step. No browsing.</p><div class="times"><button class="btn" data-m="15">15 minutes</button><button class="btn" data-m="45">Under an hour</button><button class="btn" data-m="999">An evening</button></div><div id="fr"></div><div class="acts"><button class="btn" id="dc">Close</button></div>';d.showModal();$('#dc').onclick=()=>d.close();
- $$('[data-m]',d).forEach(b=>b.onclick=()=>{$$('[data-m]',d).forEach(x=>x.classList.toggle('go',x===b));const m=+b.dataset.m,t=suggest(m),f=$('#fr');if(!t){f.innerHTML='<p>No trips yet. Use the time to plug in one drive and add it.</p>';return}
-  const st=S.steps[t.step],unp=!t.ready&&t.step!==2;f.innerHTML=`<div class="panel" style="background:var(--bg)"><h3 style="font-size:26px">${E(t.title)}</h3><p>${unp?`First, plug in ${E(src(t.sources[0])?.label||'its drive')}. `:''}${st?`<b>${E(st.t)}.</b> ${st.m>m?`This step takes ${st.m} minutes. Do ${m} of them and stop.`:E(st.d)}`:''}</p><div class="acts"><button class="btn go" id="fg">Go</button></div></div>`;
+$('#free').onclick=()=>{const d=$('#dlg');d.className='time';d.onclose=()=>{d.className='';d.onclose=null};d.innerHTML='<div class="bgd"></div><button class="btn x" id="dc">Close</button><div class="q"><div><h2 id="fq0">How long have you got?</h2><p class="dim">You get one trip and one step. No browsing.</p><div class="times"><button data-m="15">15 minutes</button><button data-m="45">Under an hour</button><button data-m="999">An evening</button></div></div><div id="fr" aria-live="polite"></div></div>';d.setAttribute('aria-labelledby','fq0');d.showModal();$('#dc').onclick=()=>d.close();$('.times button',d).focus();
+ $$('[data-m]',d).forEach(b=>b.onclick=()=>{$$('[data-m]',d).forEach(x=>{x.classList.toggle('go',x===b);x.setAttribute('aria-pressed',x===b)});const m=+b.dataset.m,t=suggest(m),f=$('#fr');if(!t){f.innerHTML='<p>No trips yet. Use the time to plug in one drive and add it.</p>';return}
+  const st=S.steps[t.step],unp=!t.ready&&t.step!==2,bg=$('.bgd',d);if(t.cover){bg.style.backgroundImage=`url(/thumb/${+t.cover})`;bg.classList.add('on')}
+  f.innerHTML=`${t.cover?`<div class="im"><img alt="" src="/view/${t.cover}" onerror="this.parentNode.remove()"></div>`:''}<h3>${E(t.title)}</h3><p>${unp?`First, plug in ${E(src(t.sources[0])?.label||'its drive')}. `:''}${st?`<b style="font-weight:600">${E(st.t)}.</b> ${st.m>m?`This step takes ${st.m} minutes. Do ${m} of them and stop.`:E(st.d)}`:''}</p><div class="acts"><button class="btn go" id="fg">Go</button></div>`;
   $('#fg').onclick=act(async()=>{d.close();if(t.status!=='editing')await post('/api/trip',{id:t.id,status:'editing',force:1});if(view==='trip/'+t.id)route();else go('trip/'+t.id)})})};
 
 // ---- map
 let land=null;async function map(){const tk=token;main.innerHTML='<div style="position:relative"><canvas id="map" aria-label="Map of your trips"></canvas><div class="maptip" hidden></div><div class="mapzoom"><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zo" aria-label="Zoom out">−</button></div></div>';
  land=land||await get('/static/land.json');if(tk!==token)return;const c=$('#map'),x=c.getContext('2d'),tip=$('.maptip');
  const P=(lon,lat)=>[(lon+180)/360,.5-Math.log(Math.tan(Math.PI/4+Math.max(-84,Math.min(84,lat))*Math.PI/360))/(2*Math.PI)];
- const paths=map.p=map.p||land.map(r=>r.map(p=>P(p[0],p[1])));
- const by={};S.trips.filter(t=>t.lat!=null).forEach(t=>{const k=t.city+t.cc;(by[k]=by[k]||{name:t.city,p:P(t.lon,t.lat),t:[]}).t.push(t)});const pts=Object.values(by);
+ const paths=map.p=map.p||land.map(r=>{let o=0,q=null,sum=0;const u=r.map(p=>{if(q!==null&&Math.abs(p[0]-q)>180&&p[1]>-60)o+=p[0]<q?360:-360;q=p[0];sum+=q+o;return[q+o,p[1]]}),k=Math.round(sum/r.length/360)*360;return u.map(p=>P(p[0]-k,p[1]))});
+ const by={};S.trips.filter(t=>t.lat!=null).forEach(t=>{const k=t.city+t.cc;(by[k]=by[k]||{name:t.city,p:P(t.lon,t.lat),t:[]}).t.push(t)});Object.values(by).forEach(p=>{const c=p.t.find(t=>t.cover)?.cover;if(c){const im=new Image;im.onload=()=>{p.im=im;paint()};im.src='/thumb/'+c}});const pts=Object.values(by);
  let z,ox,oy,W,H;const fit=()=>{const xs=pts.map(p=>p.p[0]),ys=pts.map(p=>p.p[1]);const a=pts.length?[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]:[.6,.8,.35,.5];const w=Math.max(a[1]-a[0],.04),h=Math.max(a[3]-a[2],.04);z=Math.min(W/w,H/h)*.72;ox=W/2-(a[0]+a[1])/2*z;oy=H/2-(a[2]+a[3])/2*z};
- const R=p=>5+Math.min(15,Math.sqrt(p.t.reduce((s,t)=>s+t.n,0))/1.8);let hov=null;
- const paint=()=>{const d=devicePixelRatio||1;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.fillStyle='#1d2b26';x.beginPath();for(const r of paths){r.forEach((p,i)=>i?x.lineTo(p[0]*z+ox,p[1]*z+oy):x.moveTo(p[0]*z+ox,p[1]*z+oy));x.closePath()}x.fill('evenodd');
-  x.font='600 17px BC, sans-serif';const used=[];for(const p of [...pts].sort((a,b)=>b.t.reduce((s,t)=>s+t.n,0)-a.t.reduce((s,t)=>s+t.n,0))){const X=p.p[0]*z+ox,Y=p.p[1]*z+oy,r=R(p),has=p.t.some(t=>t.n);x.beginPath();x.arc(X,Y,r,0,7);if(has){x.fillStyle=p===hov?'#ffd08a':'#f4a63a';x.fill()}else{x.strokeStyle='#f4a63a';x.lineWidth=2;x.stroke()}
-   const w=x.measureText(p.name).width,b=[X+r+6,Y-9,w,18];if(!used.some(u=>b[0]<u[0]+u[2]&&b[0]+b[2]>u[0]&&b[1]<u[1]+u[3]&&b[1]+b[3]>u[1])){x.fillStyle='#eef1ea';x.fillText(p.name,X+r+6,Y+6);used.push(b)}}};
- const sizeIt=()=>{W=c.clientWidth;H=c.clientHeight;const d=devicePixelRatio||1;c.width=W*d;c.height=H*d};sizeIt();fit();document.fonts.load('600 17px BC').then(paint);paint();
+ const R=p=>p.t.some(t=>t.n)?21+Math.min(16,Math.sqrt(p.t.reduce((s,t)=>s+t.n,0))/1.6):6;let hov=null;
+ const paint=()=>{const d=devicePixelRatio||1;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.fillStyle='#1d2024';x.beginPath();for(const r of paths){r.forEach((p,i)=>i?x.lineTo(p[0]*z+ox,p[1]*z+oy):x.moveTo(p[0]*z+ox,p[1]*z+oy));x.closePath()}x.fill('evenodd');
+  x.font='600 16px Mona, sans-serif';const L=[...pts].sort((a,b)=>b.t.reduce((s,t)=>s+t.n,0)-a.t.reduce((s,t)=>s+t.n,0));for(const p of L){p.x=p.p[0]*z+ox;p.y=p.p[1]*z+oy;p.r=R(p)}
+  for(let k=0;k<24;k++)for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,gap=a.r+b.r+7-d;if(gap>0){dx/=d;dy/=d;a.x-=dx*gap/2;a.y-=dy*gap/2;b.x+=dx*gap/2;b.y+=dy*gap/2}}
+  for(const p of L){const X=p.x,Y=p.y,gx=p.p[0]*z+ox,gy=p.p[1]*z+oy;if(Math.hypot(gx-X,gy-Y)>p.r){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1.5;x.beginPath();x.moveTo(X,Y);x.lineTo(gx,gy);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(gx,gy,2.5,0,7);x.fill()}}
+  for(const p of L){const X=p.x,Y=p.y,r=p.r,has=p.t.some(t=>t.n);if(has){const q=p===hov?r+3:r;x.beginPath();x.arc(X,Y,q+2.5,0,7);x.fillStyle='#fff';x.fill();x.save();x.beginPath();x.arc(X,Y,q,0,7);x.clip();x.fillStyle='#23262a';x.fillRect(X-q,Y-q,q*2,q*2);if(p.im){const k=q*2/Math.min(p.im.width,p.im.height);x.drawImage(p.im,X-p.im.width*k/2,Y-p.im.height*k/2,p.im.width*k,p.im.height*k)}x.restore()}else{x.beginPath();x.arc(X,Y,r,0,7);x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}}
+  const used=L.map(p=>[p.x-p.r-3,p.y-p.r-3,p.r*2+6,p.r*2+6]);for(const p of L){const w=x.measureText(p.name).width,o=[[p.x+p.r+10,p.y-10],[p.x-p.r-10-w,p.y-10],[p.x-w/2,p.y+p.r+7],[p.x-w/2,p.y-p.r-27]].map(([a,b])=>[a,b,w,20]).find(b=>b[0]>8&&b[0]+w<W-8&&!used.some(u=>b[0]<u[0]+u[2]&&b[0]+b[2]>u[0]&&b[1]<u[1]+u[3]&&b[1]+b[3]>u[1]));if(o){x.fillStyle='#f5f6f7';x.fillText(p.name,o[0],o[1]+16);used.push(o)}}};
+ const sizeIt=()=>{W=c.clientWidth;H=c.clientHeight;const d=devicePixelRatio||1;c.width=W*d;c.height=H*d};sizeIt();fit();document.fonts.load('600 16px Mona').then(paint);paint();
  new ResizeObserver(()=>{if(!c.isConnected)return;sizeIt();paint()}).observe(c);
  const zoom=(f,mx=W/2,my=H/2)=>{const n=Math.max(W*.8,Math.min(z*f,3e6));f=n/z;ox=mx-(mx-ox)*f;oy=my-(my-oy)*f;z=n;paint()};
- const hit=e=>{const b=c.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top;let m=null,md=1e9;for(const p of pts){const d=Math.hypot(p.p[0]*z+ox-X,p.p[1]*z+oy-Y);if(d<R(p)+7&&d<md){m=p;md=d}}return m};
+ const hit=e=>{const b=c.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top;let m=null,md=1e9;for(const p of pts){const d=Math.hypot(p.x-X,p.y-Y);if(d<R(p)+7&&d<md){m=p;md=d}}return m};
  c.addEventListener('wheel',e=>{e.preventDefault();const b=c.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0022),e.clientX-b.left,e.clientY-b.top)},{passive:false});$('#zi').onclick=()=>zoom(1.7);$('#zo').onclick=()=>zoom(1/1.7);
  let drag=null,moved=0;c.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;c.setPointerCapture(e.pointerId)};
  c.onpointermove=e=>{if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);ox+=dx;oy+=dy;drag=[e.clientX,e.clientY];paint();return}const h=hit(e);if(h!==hov){hov=h;paint()}c.style.cursor=h?'pointer':'grab';tip.hidden=!h;if(h){tip.textContent=`${h.name}, ${pl(h.t.length,'trip')}, ${pl(h.t.reduce((s,t)=>s+t.n,0),'shot')}`;const b=c.getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+14,W-230)+'px';tip.style.top=e.clientY-b.top+14+'px'}};
