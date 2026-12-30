@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rushes, online demo. Sample footage only.
 
-Each visitor gets their own stars, notes and progress. These live in memory and disappear after
+Each visitor connects sample drives and makes their own film drafts. These live in memory and disappear after
 two quiet hours or a restart. The code that reads real drives is not part of this demo.
 Needs Python 3.9 or newer and nothing else.
 """
@@ -11,6 +11,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,61 +25,93 @@ PLACES = json.load(open(os.path.join(HERE, 'places.json'), encoding='utf8'))
 MAX_VISITORS, QUIET, MAX_BODY = 400, 2 * 3600, 16384
 OFF = 'Switched off in this demo. Rushes does this when it runs on your own computer.'
 
-STEPS = [
-    {'t': 'Watch ten clips', 'd': 'Star any shot that makes you feel something. No sorting yet.', 'm': 10},
-    {'t': 'Reach twenty stars', 'd': 'Twenty shots are enough for a one minute film.', 'm': 15},
-    {'t': 'Write one line', 'd': 'What is this film about? Put it in the notes.', 'm': 5},
-    {'t': 'Choose the music', 'd': 'One track. The first one you like twice.', 'm': 15},
-    {'t': 'Send stars to your editor', 'd': 'Use the timeline button, then import that file.', 'm': 5},
-    {'t': 'Cut the first fifteen seconds', 'd': 'Only the opening. Stop there if you want to.', 'm': 30},
-    {'t': 'Finish the rough cut', 'd': 'Ugly is fine. It has to reach the last shot.', 'm': 90},
-    {'t': 'Export and share it', 'd': 'Send it to one person who was there.', 'm': 30},
-]
-
 lock = threading.RLock()
 visitors = collections.OrderedDict()
 
 
 def visitor(sid):
-    """This visitor's own copy of the sample index."""
+    """This visitor's own copy of the sample drives. Nothing is connected until they connect it."""
     now = time.time()
     with lock:
         while visitors and (len(visitors) >= MAX_VISITORS or now - next(iter(visitors.values()))['seen'] > QUIET):
             visitors.popitem(last=False)
-        v = visitors.pop(sid, None) or {'trips': copy.deepcopy(SEED['trips']), 'media': copy.deepcopy(SEED['media'])}
+        v = visitors.pop(sid, None) or {'trips': copy.deepcopy(SEED['trips']), 'media': copy.deepcopy(SEED['media']), 'added': {},
+                                        'films': {}, 'met': now, 'peek': {}, 'scan': None, 'sorted': 0}
         v['seen'] = now
         visitors[sid] = v
         return v
 
 
-def state(v):
-    online = {s['id'] for s in SEED['sources'] if s['online']}
-    sources = []
+def here(v):
+    """The shots this visitor has connected so far."""
+    return [m for m in v['media'] if m['top'] in v['added'].get(m['source_id'], ())]
+
+
+def job(v):
+    j = {'running': False, 'phase': '', 'done': 0, 'total': 0, 'label': '', 'error': '', 'queue': 0, 'sorted': v['sorted']}
+    s = v['scan']
+    if s:
+        t = time.time() - s['at']
+        if t < 2.2:
+            j.update(running=True, phase='look', done=int(s['n'] * min(1, t / 2)), total=s['n'], label=s['label'])
+        elif t < 3:
+            j.update(running=True, phase='sort', label=s['label'])
+        else:
+            v['scan'], v['sorted'] = None, v['sorted'] + 1
+            j['sorted'] = v['sorted']
+    return j
+
+
+def devices(v):
+    out = []
     for s in SEED['sources']:
-        ms = [m for m in v['media'] if m['source_id'] == s['id']]
-        sources.append({**s, 'files': len(ms), 'videos': sum(m['kind'] == 'video' for m in ms), 'size': sum(m['size'] for m in ms), 'cloud': 0})
-    trips = []
+        known = s['id'] if s['id'] in v['added'] else None
+        if s['kind'] == 'drive' and not known and time.time() - v['met'] < 3:
+            continue  # it gets "plugged in" a moment after the page opens
+        if s['kind'] == 'card' and not v['added']:
+            continue
+        out.append({'path': s['path'], 'name': s['label'], 'kind': s['kind'], 'size': s['size'], 'known': known, 'quiet': s['kind'] == 'card'})
+    return out
+
+
+def pulse(v):
+    return {'devices': devices(v), 'job': job(v), 'render': {'trip': None, 'p': 0, 'busy': False, 'error': ''}}
+
+
+def film(v, tid):
+    t = next((t for t in v['trips'] if t['id'] == tid), None)
+    if not t:
+        raise ValueError('That trip is no longer here.')
+    f = v['films'].get(tid) or {}
+    by = {m['id']: m for m in v['media']}
+    clips = [{**k, **{x: by[k['m']][x] for x in ('name', 'kind', 'dur', 'w', 'h', 'ts', 'audio', 'source_id', 'city')}, 'online': True} for k in f.get('clips', [])]
+    return {'trip': tid, 'title': f.get('title') or t['title'], 'clips': clips, 'tall': bool(f.get('tall')), 'sound': f.get('sound', True),
+            'secs': round(sum(k['b'] - k['a'] for k in clips), 2), 'updated': f.get('updated'), 'video': None, 'made': None, 'xml': None}
+
+
+def state(v):
+    ms, sources, trips = here(v), [], []
+    for s in SEED['sources']:
+        if s['id'] in v['added']:
+            mine = [m for m in ms if m['source_id'] == s['id']]
+            sources.append({**s, 'files': len(mine), 'videos': sum(m['kind'] == 'video' for m in mine), 'size': sum(m['size'] for m in mine) * 60, 'cloud': 0, 'other': 0})
     for t in sorted(v['trips'], key=lambda t: -t['a']):
-        ms = [m for m in v['media'] if m['trip_id'] == t['id']]
-        clips = [m for m in ms if m['kind'] == 'video']
-        src = sorted({m['source_id'] for m in ms})
-        trips.append({**t, 'n': len(ms), 'videos': len(clips), 'secs': sum(m['dur'] for m in clips),
-                      'stars': sum(m['star'] for m in ms), 'sources': src, 'ready': bool(set(src) & online)})
-    return {'sources': sources, 'trips': trips, 'projects': SEED['projects'], 'steps': STEPS, 'setup': True, 'mac': False,
-            'job': {'running': False, 'phase': '', 'done': 0, 'total': 0, 'label': '', 'error': '', 'queue': 0},
-            'homes': [{'name': 'Bengaluru', 'lat': 12.97, 'lon': 77.59}], 'dup': {'s': 0, 'n': 0},
-            'timeline': {'n': 0, 'a': None, 'b': None}, 'videoPreviews': True, 'volumes': []}
+        mine = [m for m in ms if m['trip_id'] == t['id']]
+        if mine:
+            clips = [m for m in mine if m['kind'] == 'video']
+            trips.append({**t, 'n': len(mine), 'videos': len(clips), 'secs': sum(m['dur'] for m in clips), 'kept': sum(m['pick'] == 1 for m in mine),
+                          'skipped': sum(m['pick'] == -1 for m in mine), 'sources': sorted({m['source_id'] for m in mine}), 'ready': True})
+    films = [f for f in (film(v, i) for i in sorted(v['films'], key=lambda i: -v['films'][i]['updated'])) if f['clips']]
+    return {'demo': True, 'mac': True, 'sources': sources, 'trips': trips, 'films': films, 'fast': False, 'pulse': pulse(v),
+            'homes': [{'name': 'Bengaluru', 'lat': 12.97, 'lon': 77.59}]}
 
 
 def media_list(v, q):
     trip = int(q['trip']) if q.get('trip', '').isdigit() else None
-    online = {s['id']: s['online'] for s in SEED['sources']}
-    out = [m for m in v['media'] if (trip is None or m['trip_id'] == trip)
-           and (q.get('kind') != 'video' or m['kind'] == 'video') and (q.get('kind') != 'photo' or m['kind'] != 'video')
-           and (not q.get('star') or m['star'])]
-    out.sort(key=lambda m: m['ts'] if trip else -m['ts'])
+    out = sorted((m for m in here(v) if trip is None or m['trip_id'] == trip), key=lambda m: m['ts'] if trip else -m['ts'])
     off = int(q['offset']) if q.get('offset', '').isdigit() else 0
-    return {'total': len(out), 'items': [{**m, 'online': online[m['source_id']]} for m in out[off:off + 200]]}
+    lim = min(int(q['limit']), 1000) if q.get('limit', '').isdigit() else 200
+    return {'total': len(out), 'items': [{**m, 'online': True} for m in out[off:off + lim]]}
 
 
 def places(q):
@@ -87,48 +120,125 @@ def places(q):
     return [{'name': p[0], 'region': p[3], 'country': p[4], 'lat': p[1], 'lon': p[2]} for p in hits]
 
 
+def peek(v, path):
+    s = next((s for s in SEED['sources'] if s['path'] == path), None)
+    if not s:
+        raise ValueError('That folder is not there.')
+    began = v['peek'].setdefault(s['id'], time.time())
+    names = sorted({m['top'] for m in v['media'] if m['source_id'] == s['id']})
+    show = min(len(names), int((time.time() - began) / .45))
+    folders = []
+    for n in names[:show]:
+        mine = [m for m in v['media'] if m['source_id'] == s['id'] and m['top'] == n]
+        clips = sum(m['kind'] == 'video' for m in mine)
+        folders.append({'name': n, 'videos': clips, 'photos': len(mine) - clips, 'size': sum(m['size'] for m in mine)})
+    busy = show < len(names)
+    return {'path': path, 'name': s['label'], 'busy': busy, 'now': names[show] if busy else '', 'folders': folders,
+            'empty': 0 if busy else {1: 3, 2: 0, 3: 3}[s['id']], 'denied': 0}
+
+
+def number(x, lo, hi):
+    x = float(x)
+    if not lo <= x <= hi:
+        raise ValueError('That cut is outside the shot.')
+    return round(x, 3)
+
+
+def new_clip(m, a=None, b=None):
+    end = m['dur'] if m['kind'] == 'video' else 3.0
+    a, b = number(a or 0, 0, end), number(end if b is None else b, 0, end if m['kind'] == 'video' else 10)
+    if b - a < .3:
+        a, b = 0.0, end
+    return {'m': m['id'], 'a': a, 'b': b, 'a0': a, 'b0': b}
+
+
 def post(v, path, b):
-    trip = next((t for t in v['trips'] if t['id'] == b.get('id')), None)
-    if path == '/api/star':
-        m = next((m for m in v['media'] if m['id'] == b.get('id')), None)
-        if not m:
-            raise ValueError('That shot is no longer here.')
-        m['star'] = 1 if b.get('star') else 0
+    if not isinstance(b, dict):
+        raise ValueError('That could not be read.')
+    mine = {m['id']: m for m in here(v)}
+    if path == '/api/peek':
+        return peek(v, b.get('path'))
+    if path == '/api/source/add':
+        s = next((s for s in SEED['sources'] if s['path'] == b.get('path')), None)
+        if not s:
+            raise ValueError(OFF)
+        names = {m['top'] for m in v['media'] if m['source_id'] == s['id']}
+        only = names & set(map(str, b.get('only') or names))
+        if not only:
+            raise ValueError('Tick at least one folder.')
+        v['added'][s['id']] = sorted(set(v['added'].get(s['id'], ())) | only)
+        v['scan'] = {'at': time.time(), 'label': s['label'], 'n': sum(m['source_id'] == s['id'] and m['top'] in only for m in v['media'])}
+        return {'id': s['id']}
+    if path == '/api/source/scan':
+        s = next((s for s in SEED['sources'] if s['id'] == b.get('id')), None)
+        if s:
+            v['scan'] = {'at': time.time(), 'label': s['label'], 'n': sum(m['source_id'] == s['id'] for m in mine.values())}
         return {'ok': True}
-    if path == '/api/trip':
-        if not trip:
+    if path == '/api/source/remove':
+        v['added'].pop(b.get('id'), None)
+        v['peek'].pop(b.get('id'), None)
+        return {'ok': True}
+    if path == '/api/pick':
+        m = mine.get(b.get('id'))
+        if not m or b.get('pick') not in (-1, 0, 1):
+            raise ValueError('That shot is no longer here.')
+        m['pick'] = b['pick']
+        f = v['films'].setdefault(m['trip_id'], {'clips': []})
+        clips = f['clips']
+        i = next((i for i, k in enumerate(clips) if k['m'] == m['id']), None)
+        if m['pick'] == 1:
+            k = new_clip(m, b.get('a'), b.get('b'))
+            if i is not None:
+                if b.get('a') is not None:
+                    clips[i] = k
+            else:
+                when = [mine[x['m']]['ts'] if x['m'] in mine else 0 for x in clips]
+                clips.insert(next((j for j, w in enumerate(when) if w > m['ts']), len(clips)) if when == sorted(when) else len(clips), k)
+        elif i is not None:
+            clips.pop(i)
+        f['updated'] = time.time()
+        return film(v, m['trip_id'])
+    if path == '/api/film':
+        tid = b.get('trip')
+        if not any(t['id'] == tid for t in v['trips']):
             raise ValueError('That trip is no longer here.')
-        if b.get('status') == 'editing':
-            other = next((t for t in v['trips'] if t['status'] == 'editing' and t is not trip), None)
-            if other and not b.get('force'):
-                return {'conflict': other['title']}
-            if other:
-                other['status'] = 'waiting'
-        if b.get('status') in ('waiting', 'editing', 'done', 'skip'):
-            trip['status'] = b['status']
-        if isinstance(b.get('step'), int):
-            trip['step'] = max(0, min(len(STEPS), b['step']))
+        f = v['films'].setdefault(tid, {'clips': []})
+        if 'clips' in b:
+            clips = []
+            for k in b['clips'][:200]:
+                m = mine.get(k.get('m'))
+                if m and m['trip_id'] == tid:
+                    end = m['dur'] if m['kind'] == 'video' else 10
+                    clips.append({'m': m['id'], **{x: number(k[x], 0, end) for x in ('a', 'b', 'a0', 'b0')}})
+            f['clips'] = clips
+            keep = {k['m'] for k in clips}
+            for m in mine.values():
+                if m['trip_id'] == tid and m['pick'] == 1 and m['id'] not in keep:
+                    m['pick'] = 0
         if isinstance(b.get('title'), str):
-            trip['title'] = b['title'].strip()[:80] or trip['title']
-        if isinstance(b.get('notes'), str):
-            trip['notes'] = b['notes'][:2000]
-        if any(m['id'] == b.get('cover') and m['trip_id'] == trip['id'] for m in v['media']):
-            trip['cover'] = b['cover']
+            f['title'] = b['title'].strip()[:80]
+        for k in ('tall', 'sound'):
+            if k in b:
+                f[k] = bool(b[k])
+        f['updated'] = time.time()
+        return film(v, tid)
+    if path == '/api/film/xml':
+        raise ValueError('The demo stops here. On your own computer this makes a file that opens in DaVinci Resolve or Premiere Pro.')
+    if path == '/api/trip':
+        t = next((t for t in v['trips'] if t['id'] == b.get('id')), None)
+        if t and isinstance(b.get('title'), str):
+            t['title'] = b['title'].strip()[:80] or t['title']
         return {'ok': True}
     if path == '/api/trip/place':
+        t = next((t for t in v['trips'] if t['id'] == b.get('id')), None)
         p = next((p for p in PLACES if abs(p[1] - float(b['lat'])) < .001 and abs(p[2] - float(b['lon'])) < .001), None)
-        if not trip or not p:
+        if not t or not p:
             raise ValueError('Pick a place from the list.')
-        trip.update(kind='trip', title=p[0], city=p[0], region=p[3], country=p[4], cc=p[5], lat=p[1], lon=p[2])
+        t.update(kind='trip', title=p[0], city=p[0], region=p[3], country=p[4], cc=p[5], lat=p[1], lon=p[2])
         for m in v['media']:
-            if m['trip_id'] == trip['id']:
+            if m['trip_id'] == t['id']:
                 m.update(city=p[0], region=p[3], lat=p[1], lon=p[2])
-        return {'trip': trip['id']}
-    if path == '/api/export':
-        n = sum(m['star'] for m in v['media'] if trip and m['trip_id'] == trip['id'])
-        if not n:
-            raise ValueError('Star some shots first. Starred shots become the timeline.')
-        return {'count': n}
+        return {'trip': t['id']}
     raise ValueError(OFF)
 
 
@@ -180,16 +290,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file('static/' + os.path.basename(unquote(u.path)))
             if u.path == '/api/state':
                 return self.send(200, state(self.session()))
+            if u.path == '/api/pulse':
+                return self.send(200, pulse(self.session()))
+            if u.path == '/api/film':
+                return self.send(200, film(self.session(), int(q['trip']) if q.get('trip', '').isdigit() else 0))
             if u.path == '/api/media':
                 return self.send(200, media_list(self.session(), q))
-            if u.path == '/api/job':
-                return self.send(200, state({'trips': [], 'media': []})['job'])
             if u.path == '/api/places':
                 return self.send(200, places(q.get('q', '')))
             m = re.match(r'/(thumb|view|file)/(\d{1,4})$', u.path)
             if m:
                 return self.file('media/%s/%s.%s' % (m.group(1), m.group(2), 'mp4' if m.group(1) == 'file' else 'jpg'))
             self.send(404, {'error': 'Not found'})
+        except ValueError as e:
+            self.send(404, {'error': str(e)})
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True
 
@@ -236,8 +350,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send(206, f.read(b - a + 1), ctype, {'Cache-Control': cache, 'Accept-Ranges': 'bytes', 'Content-Range': 'bytes %d-%d/%d' % (a, b, size)})
 
 
+class Quiet(ThreadingHTTPServer):
+    def handle_error(self, request, address):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            super().handle_error(request, address)
+
+
 if __name__ == '__main__':
     ThreadingHTTPServer.daemon_threads = True
     ThreadingHTTPServer.request_queue_size = 64
     print('Rushes demo on port %d' % PORT, flush=True)
-    ThreadingHTTPServer(('0.0.0.0', PORT), Handler).serve_forever()
+    Quiet(('0.0.0.0', PORT), Handler).serve_forever()
