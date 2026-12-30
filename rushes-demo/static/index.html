@@ -119,7 +119,7 @@ dialog h2{font-size:32px;margin-bottom:10px}
 .proj b{display:block;font-weight:600;overflow-wrap:anywhere}
 #demo{background:var(--edge);color:#1a1206;padding:8px var(--pad);font-weight:500;font-size:15px}#demo a{color:inherit}
 @media(hover:none){.star{opacity:.9}}
-@media(max-width:760px){nav{gap:16px;overflow-x:auto}#map{height:calc(100vh - 150px)}#box .info{padding:10px 14px}.work{grid-template-columns:minmax(0,1fr)}.drive{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media(max-width:760px){nav{flex-wrap:wrap;gap:2px 20px;padding-top:10px;padding-bottom:0}nav:after{content:"";flex-basis:100%;order:1}nav .tab{order:2;padding:8px 0}nav .btn{padding:7px 13px}#map{height:calc(100vh - 150px)}#box .info{padding:10px 14px}.work{grid-template-columns:minmax(0,1fr)}.drive{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="demo">Demo with sample footage and made-up trips. Only you see your stars and notes, and they are not kept. <a href="/credits">Photo credits</a></div>
